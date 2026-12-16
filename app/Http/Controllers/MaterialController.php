@@ -13,6 +13,8 @@ class MaterialController extends Controller
         $search = $request->get('search');
         $tipo = $request->get('tipo');
 
+        $materialesBajoStock = Material::whereColumn('stock', '<=', 'stock_minimo')->get();
+
         // Si hay una búsqueda o se ha seleccionado un tipo, mostramos la tabla
         if ($search || $tipo) {
             $materiales = Material::when($search, function ($query, $search) {
@@ -25,15 +27,18 @@ class MaterialController extends Controller
             ->orderBy('nombre')
             ->paginate(20);
 
-            return view('content.materiales.index', compact('materiales', 'search', 'tipo'));
+            return view('content.materiales.index', compact('materiales', 'search', 'tipo', 'materialesBajoStock'));
         }
 
-        // Si no hay nada seleccionado, mostramos la rejilla de categorías
+        // Si no hay nada seleccionado, mostramos la rejilla de categorías y resumen
         $categorias = Material::select('tipo', \DB::raw('count(*) as total'))
             ->groupBy('tipo')
             ->get();
 
-        return view('content.materiales.categorias', compact('categorias'));
+        $totalMateriales = Material::count();
+        $valorInventario = Material::selectRaw('SUM(stock * precio_unitario) as total')->value('total') ?? 0;
+
+        return view('content.materiales.categorias', compact('categorias', 'materialesBajoStock', 'totalMateriales', 'valorInventario'));
     }
 
     public function create()

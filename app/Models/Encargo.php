@@ -57,7 +57,8 @@ class Encargo extends Model
             }
             $encargo->citas()->delete();
             $encargo->fotos()->delete();
-            $encargo->materiales()->detach();
+            // Borrado por modelo para devolver el stock. detach() no dispara esos eventos.
+            $encargo->usos_materiales()->get()->each->delete();
         });
     }
 }

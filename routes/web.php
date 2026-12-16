@@ -57,7 +57,9 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('usos_materiales', UsoMaterialController::class)->except(['index', 'show']);
         Route::resource('fotos', FotoController::class)->only(['edit', 'update', 'destroy']);
         Route::resource('facturas', FacturaController::class)->except(['index', 'show']);
+        Route::patch('/facturas/{id}/pagar', [FacturaController::class, 'marcarPagado'])->name('facturas.marcarPagado');
         Route::post('/presupuestos/{id}/quick-update', [PresupuestoController::class, 'quickUpdate'])->name('presupuestos.quickUpdate');
+        Route::get('/presupuestos/{id}/imprimir', [PresupuestoController::class, 'imprimir'])->name('presupuestos.imprimir');
         Route::resource('presupuestos', PresupuestoController::class)->except(['index', 'show']);
         Route::resource('clientes', ClienteController::class)->except(['index', 'show']);
 
@@ -105,7 +107,6 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('usos_materiales', UsoMaterialController::class)->only(['index', 'show']);
     Route::resource('fotos', FotoController::class)->only(['index', 'show', 'create', 'store']);
     Route::get('/facturas/{id}/imprimir', [FacturaController::class, 'imprimir'])->name('facturas.imprimir');
-    Route::patch('/facturas/{id}/pagar', [FacturaController::class, 'marcarPagado'])->name('facturas.marcarPagado');
     Route::resource('facturas', FacturaController::class)->only(['index', 'show']);
     Route::resource('presupuestos', PresupuestoController::class)->only(['index', 'show']);
 
@@ -117,7 +118,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/taller/recepcion', [EncargoController::class, 'kanbanRecepcion'])->name('encargos.recepcion');
     Route::get('/taller/produccion', [EncargoController::class, 'kanbanProduccion'])->name('encargos.produccion');
     Route::post('/encargos/{id}/status', [EncargoController::class, 'cambiarEstado'])->name('encargos.updateStatus');
-    Route::post('/encargos/{id}/status/ajax', [EncargoController::class, 'cambiarEstadoAjax'])->name('encargos.updateStatusAjax');
     Route::post('/encargos/{id}/aceptar-programar', [EncargoController::class, 'aceptarYProgramar'])->name('encargos.aceptar-programar');
 
 });

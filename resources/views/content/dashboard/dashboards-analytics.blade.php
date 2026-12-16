@@ -1,5 +1,5 @@
 @extends('layouts/contentNavbarLayout')
-@section('title', 'Panel de Gestión - Zana Tapicería')
+@section('title', 'Panel de Control - Zana CRM')
 
 @section('vendor-style')
 @vite(['resources/assets/vendor/libs/apex-charts/apex-charts.scss'])
@@ -26,7 +26,7 @@
 document.addEventListener("DOMContentLoaded", function () {
     const chartOptions = {
         chart: { height: 320, type: 'donut', fontFamily: 'Public Sans' },
-        labels: ['Presupuestos', 'En Taller', 'Finalizados'],
+        labels: ['Presupuestos', 'En Proceso', 'Finalizados'],
         series: [{{ $presupuestosPendientes }}, {{ $encargosActivos }}, {{ $encargosCompletados }}],
         colors: ['#ffab00', '#696cff', '#71dd37'],
         stroke: { width: 0 },
@@ -55,12 +55,18 @@ document.addEventListener("DOMContentLoaded", function () {
 <div class="container-xxl flex-grow-1 container-p-y">
     <!-- HEADER -->
     <div class="row align-items-center mb-4">
-        <div class="col-md-7">
-            <h4 class="fw-bold mb-1">Resumen General de Operaciones</h4>
-            <p class="text-muted small mb-0">Zana Tapicería - Estado en tiempo real al {{ date('d/m/Y H:i') }}</p>
+        <div class="col-md-6">
+            <h4 class="fw-bold mb-1"><i class="ri-dashboard-3-line text-primary me-2"></i> Resumen General de Operaciones</h4>
+            <p class="text-muted small mb-0">Zana CRM - Estado en tiempo real al {{ date('d/m/Y H:i') }}</p>
         </div>
-        <div class="col-md-5 text-md-end mt-3 mt-md-0">
-            <a href="{{ route('trabajo.create') }}" class="btn btn-primary shadow-sm px-4">
+        <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex flex-wrap justify-content-md-end gap-2">
+            <a href="{{ route('clientes.create') }}" class="btn btn-outline-secondary">
+                <i class="ri-user-add-line me-1"></i> Cliente
+            </a>
+            <a href="{{ route('facturas.create') }}" class="btn btn-outline-success">
+                <i class="ri-file-add-line me-1"></i> Factura
+            </a>
+            <a href="{{ route('trabajo.create') }}" class="btn btn-primary shadow-sm px-3">
                 <i class="ri-add-line me-1"></i> NUEVO TRABAJO
             </a>
         </div>
@@ -143,11 +149,11 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="card card-pro card-accent-primary h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between">
-                        <div class="kpi-title">Carga Taller</div>
-                        <i class="ri-tools-line text-primary fs-4"></i>
+                        <div class="kpi-title">Encargos Activos</div>
+                        <i class="ri-task-line text-primary fs-4"></i>
                     </div>
                     <h3 class="fw-bold mt-2 mb-0">{{ $encargosActivos }}</h3>
-                    <small class="text-muted">Coches en proceso</small>
+                    <small class="text-muted">Trabajos en proceso</small>
                 </div>
             </div>
         </div>

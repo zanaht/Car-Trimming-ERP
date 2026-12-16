@@ -40,8 +40,8 @@ class PresupuestoController extends Controller
     {
         $request->validate([
             'encargo_id' => 'required|exists:encargos,id',
-            'precio_materiales' => 'required|numeric',
-            'precio_horas' => 'required|numeric',
+            'precio_materiales' => 'required|numeric|min:0',
+            'precio_horas' => 'required|numeric|min:0',
         ]);
 
         $total = $request->precio_materiales + $request->precio_horas;
@@ -57,10 +57,20 @@ class PresupuestoController extends Controller
                 ]
             );
 
-            // Cambiar estado del encargo a 'Presupuesto Enviado'
             $encargo = Encargo::find($request->encargo_id);
-            $encargo->estado = 'Presupuesto Enviado';
-            $encargo->save();
+            $yaAvanzado = in_array($encargo->estado, [
+                'Presupuesto Enviado',
+                'Pendiente Inicio',
+                'En Produccion',
+                'Esperando Recogida',
+                'Entregado',
+                'Cancelado',
+            ], true);
+
+            if (!$yaAvanzado) {
+                $encargo->estado = 'Presupuesto Enviado';
+                $encargo->save();
+            }
         });
 
         return redirect()->route('encargos.recepcion')->with('success', 'Presupuesto guardado y enviado al cliente');
@@ -75,14 +85,19 @@ class PresupuestoController extends Controller
 
     public function update(Request $request, $id)
     {
+        $datos = $request->validate([
+            'precio_materiales' => 'required|numeric|min:0',
+            'precio_horas' => 'required|numeric|min:0',
+        ]);
+
         $presupuesto = Presupuesto::findOrFail($id);
         $aceptadoAnterior = $presupuesto->aceptado;
         $aceptadoNuevo = $request->has('aceptado');
 
         $presupuesto->update([
-            'precio_materiales' => $request->precio_materiales,
-            'precio_horas' => $request->precio_horas,
-            'total' => $request->precio_materiales + $request->precio_horas,
+            'precio_materiales' => $datos['precio_materiales'],
+            'precio_horas' => $datos['precio_horas'],
+            'total' => $datos['precio_materiales'] + $datos['precio_horas'],
             'aceptado' => $aceptadoNuevo
         ]);
 
@@ -115,15 +130,20 @@ class PresupuestoController extends Controller
 
     public function quickUpdate(Request $request, $id)
     {
+        $datos = $request->validate([
+            'total' => 'required|numeric|min:0',
+            'nota_adicional' => 'nullable|string|max:500',
+        ]);
+
         $presupuesto = Presupuesto::findOrFail($id);
-        $totalNuevo = $request->total;
+        $totalNuevo = $datos['total'];
         
         $nota = "Actualizado tras revisión presencial. ";
         if ($presupuesto->estimacion_inicial) {
             $nota .= "Original telefónica: {$presupuesto->estimacion_inicial}€. ";
         }
-        if ($request->has('nota_adicional')) {
-            $nota .= $request->nota_adicional;
+        if (!empty($datos['nota_adicional'])) {
+            $nota .= $datos['nota_adicional'];
         }
         
         // Para simplificar el "a ojo", volcamos el total en materiales y 0 en horas si es actualización rápida
@@ -135,5 +155,15 @@ class PresupuestoController extends Controller
         ]);
         
         return response()->json(['success' => true, 'message' => 'Presupuesto actualizado correctamente tras revisión.']);
+    }
+
+    public function imprimir($id)
+    {
+        $presupuesto = Presupuesto::with([
+            'encargo.vehiculo.cliente',
+            'encargo.usos_materiales.material'
+        ])->findOrFail($id);
+
+        return view('content.presupuestos.pdf', compact('presupuesto'));
     }
 }

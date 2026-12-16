@@ -4,8 +4,8 @@
 <div class="container-xxl flex-grow-1 container-p-y">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-      <h4 class="fw-bold mb-1">Tablero de Producción</h4>
-      <p class="text-muted mb-0">Control de los coches que estamos trabajando</p>
+      <h4 class="fw-bold mb-1">Tablero de Ejecución / Trabajos</h4>
+      <p class="text-muted mb-0">Control de flujo de los encargos y entregas en proceso</p>
     </div>
     <div class="d-flex gap-2">
       <a href="{{ route('encargos.recepcion') }}" class="btn btn-outline-primary">

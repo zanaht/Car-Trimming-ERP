@@ -17,11 +17,14 @@ class VehiculoController extends Controller
 
         $vehiculos = Vehiculo::with('cliente')
             ->when($search, function ($query, $search) {
-                return $query->where('marca', 'like', "%{$search}%")
-                    ->orWhere('modelo', 'like', "%{$search}%")
-                    ->orWhereHas('cliente', function ($q) use ($search) {
-                        $q->where('nombre', 'like', "%{$search}%");
-                    });
+                $query->where(function ($q) use ($search) {
+                    $q->where('marca', 'like', "%{$search}%")
+                        ->orWhere('modelo', 'like', "%{$search}%")
+                        ->orWhere('matricula', 'like', "%{$search}%")
+                        ->orWhereHas('cliente', function ($cliente) use ($search) {
+                            $cliente->where('nombre', 'like', "%{$search}%");
+                        });
+                });
             })
             ->orderBy('created_at', 'desc')
             ->paginate(15);
@@ -38,7 +41,9 @@ class VehiculoController extends Controller
     // Aquí guardamos los datos del vehículo (matrícula, marca, modelo...).
     public function store(Request $request)
     {
-        Vehiculo::create($request->all());
+        $datos = $this->validar($request);
+        $datos['matricula'] = $this->normalizarMatricula($datos['matricula']);
+        Vehiculo::create($datos);
         return redirect()->route('vehiculos.index');
     }
 
@@ -52,9 +57,26 @@ class VehiculoController extends Controller
     // Actualizamos la ficha del vehículo con los nuevos datos que vengan del formulario.
     public function update(Request $request, $id)
     {
+        $datos = $this->validar($request);
+        $datos['matricula'] = $this->normalizarMatricula($datos['matricula']);
         $vehiculo = Vehiculo::findOrFail($id);
-        $vehiculo->update($request->all());
+        $vehiculo->update($datos);
         return redirect()->route('vehiculos.index');
+    }
+
+    private function validar(Request $request): array
+    {
+        return $request->validate([
+            'cliente_id' => 'required|exists:clientes,id',
+            'marca' => 'required|string|max:50',
+            'modelo' => 'required|string|max:50',
+            'matricula' => ['required', 'string', 'max:15', 'regex:/^[A-Za-z0-9\s\-]+$/'],
+        ]);
+    }
+
+    private function normalizarMatricula(string $matricula): string
+    {
+        return strtoupper(trim(preg_replace('/\s+/', ' ', $matricula)));
     }
 
     // Borramos el coche del sistema. 

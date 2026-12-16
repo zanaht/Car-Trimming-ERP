@@ -105,10 +105,13 @@ class EncargoController extends Controller
     /**
      * Formulario para crear nuevo encargo
      */
-    public function create()
+    public function create(Request $request)
     {
         $vehiculos = Vehiculo::with('cliente')->get();
-        return view('content.encargos.create', compact('vehiculos'));
+        $vehiculoSeleccionado = $request->get('vehiculo_id');
+        $clienteId = $request->get('cliente_id');
+
+        return view('content.encargos.create', compact('vehiculos', 'vehiculoSeleccionado', 'clienteId'));
     }
 
     /**
@@ -202,11 +205,12 @@ class EncargoController extends Controller
     public function destroy($id)
     {
         try {
-            $encargo = Encargo::findOrFail($id);
+            DB::transaction(function () use ($id) {
+                $encargo = Encargo::findOrFail($id);
 
-            // Borrado lógico. La cascada segura está programada en el modelo Encargo
-            // protegiendo y omitiendo a las facturas para que la contabilidad global siga OK.
-            $encargo->delete();
+                // Borrado lógico. La cascada del modelo devuelve el stock y conserva la factura.
+                $encargo->delete();
+            });
 
             return response()->json([
                 'success' => true,
@@ -230,7 +234,7 @@ class EncargoController extends Controller
         if ($request->fecha_recogida < $request->fecha_inicio) {
             return response()->json([
                 'success' => false,
-                'message' => 'La data de lliurament no pot ser anterior a la data d\'entrada.'
+                'message' => 'La fecha de entrega no puede ser anterior a la fecha de entrada.'
             ], 422);
         }
 
@@ -386,7 +390,10 @@ class EncargoController extends Controller
 
         if ($nuevoEstado == 'Pendiente Inicio' && $encargo->presupuesto) {
             $encargo->presupuesto->update(['aceptado' => true]);
-            $encargo->cita_recogida = now()->addDays(7);
+            // La cita real sale de aceptarYProgramar. Solo proponemos una fecha si aún no hay ninguna.
+            if (empty($encargo->cita_recogida)) {
+                $encargo->cita_recogida = now()->addDays(7)->toDateString();
+            }
         }
 
         if ($nuevoEstado == 'Cancelado') {
@@ -397,16 +404,16 @@ class EncargoController extends Controller
         }
 
         if ($nuevoEstado == 'Esperando Recogida' && $estadoAnterior == 'En Produccion') {
-            // "Alerta Interna": Automàticament registrem l'esdeveniment i programem Cita Lliurament fictícia inicial
-            // Per emular notificació. Funcionalitat Pro petita pero superútil.
             Cita::create([
                 'encargo_id' => $encargo->id,
                 'tipo' => 'entrega',
                 'fecha' => now()->toDateString(),
-                'hora' => '17:00', // hora referencial
+                'hora' => '17:00',
                 'notas' => '*AVISO AUTOMÁTICO*: Ya se puede avisar al cliente para la recogida.'
             ]);
-            $encargo->notas_internas .= "\n[AVISO] Trabalho Finalizado: Contactar cliente.";
+            $aviso = '[AVISO] Trabajo finalizado: contactar al cliente.';
+            $actuales = trim((string) $encargo->notas_internas);
+            $encargo->notas_internas = $actuales === '' ? $aviso : $actuales . "\n" . $aviso;
         }
 
         if ($nuevoEstado == 'Entregado') {

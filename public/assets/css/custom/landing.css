@@ -1,149 +1,322 @@
-/* Identidad: ROJO PREMIUM ZANA TAPICERÍA */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+/* ==========================================================================
+   ZANA CRM - CORPORATE LIGHT SAAS DESIGN SYSTEM
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Public+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --zana-primary: #7367f0;
+    --zana-primary-hover: #5e50ee;
+    --zana-primary-light: #f4f3ff;
+    --zana-secondary: #82868b;
+    --zana-success: #28c76f;
+    --zana-info: #00bad1;
+    --zana-warning: #ff9f43;
+    --zana-danger: #ff4c51;
+    
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --border-color: #e2e8f0;
+    --text-heading: #0f172a;
+    --text-body: #475569;
+    --text-muted: #64748b;
+}
 
 body {
-    font-family: 'Outfit', sans-serif;
-    background-color: #fcfcfc;
+    font-family: 'Plus Jakarta Sans', 'Public Sans', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-body);
+    overflow-x: hidden;
 }
 
-.text-primary {
-    color: #d32f2f !important;
+/* Light Sticky Header */
+.top-header-light {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
 }
 
-.bg-primary {
-    background: linear-gradient(135deg, #d32f2f 0%, #9a0007 100%) !important;
-}
-
-.btn-primary {
-    background-color: #d32f2f;
-    border-color: #d32f2f;
-}
-
-.btn-primary:hover {
-    background-color: #9a0007;
-    border-color: #9a0007;
-}
-
-/* Header Superior */
-.top-header {
-    background: #fff;
-    border-bottom: 1px solid #eee;
-    padding: 10px 0;
-}
-
-.contact-link {
-    text-decoration: none;
-    color: #444;
+/* Navigation Links */
+.nav-link-light {
+    color: #475569;
     font-weight: 600;
-    font-size: 0.9rem;
-    transition: 0.3s;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 8px;
 }
 
-.contact-link:hover {
-    color: #d32f2f;
+.nav-link-light:hover {
+    color: var(--zana-primary);
+    background: var(--zana-primary-light);
 }
 
-/* Hero Section */
-.hero-section {
-    padding: 100px 0;
-    background: #fff;
+/* Hero Section Light */
+.hero-section-light {
+    padding: 90px 0 70px 0;
+    background: radial-gradient(circle at 50% 0%, rgba(115, 103, 240, 0.08) 0%, rgba(248, 250, 252, 0) 70%), #f8fafc;
     position: relative;
+}
+
+/* Badge Glow Light */
+.badge-pill-light {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid rgba(115, 103, 240, 0.3);
+    color: var(--zana-primary);
+    padding: 8px 20px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(115, 103, 240, 0.1);
+}
+
+.pulse-dot-green {
+    width: 8px;
+    height: 8px;
+    background-color: var(--zana-success);
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(40, 199, 111, 0.5);
+    animation: pulseGlow 2s infinite;
+}
+
+@keyframes pulseGlow {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 199, 111, 0.5); }
+    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(40, 199, 111, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 199, 111, 0); }
+}
+
+/* Text Gradients */
+.text-gradient-dark {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-brand {
+    background: linear-gradient(135deg, #7367f0 0%, #666cff 50%, #4f46e5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Mockup Window Light */
+.mockup-window-light {
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.15), 0 0 30px rgba(115, 103, 240, 0.08);
     overflow: hidden;
-    min-height: 600px;
+    transition: transform 0.4s ease;
+}
+
+.mockup-window-light:hover {
+    transform: translateY(-4px);
+}
+
+.mockup-bar-light {
+    background: #f1f5f9;
+    padding: 12px 20px;
     display: flex;
     align-items: center;
-    background-size: cover !important;
-    background-position: center !important;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-color);
 }
 
-.hero-title {
-    font-weight: 800;
-    font-size: 3.5rem;
-    line-height: 1.1;
-    color: #d32f2f;
-}
+.dot-red { background: #ff5f56; width: 12px; height: 12px; border-radius: 50%; }
+.dot-yellow { background: #ffbd2e; width: 12px; height: 12px; border-radius: 50%; }
+.dot-green { background: #27c93f; width: 12px; height: 12px; border-radius: 50%; }
 
-.hero-glass {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    padding: 40px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
-}
-
-/* Grid de Servicios Detallados */
-.service-grid-item {
-    position: relative;
-    border-radius: 15px;
-    height: 250px;
-    overflow: hidden;
-    background-color: #222;
-    background-size: cover;
-    background-position: center;
-    color: #fff;
-    display: flex;
-    align-items: flex-end;
-    padding: 20px;
-    margin-bottom: 20px;
-    transition: 0.3s;
-    text-decoration: none;
-}
-
-.service-grid-item:hover {
-    transform: scale(1.02);
-}
-
-.service-grid-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent);
-    z-index: 1;
-}
-
-.service-grid-content {
-    z-index: 2;
-}
-
-/* Botón Flotante de LLAMADA */
-.phone-float {
-    position: fixed;
-    bottom: 30px;
-    right: 30px;
-    background: #d32f2f;
-    color: #fff;
-    width: 60px;
-    height: 60px;
-    border-radius: 50px;
+/* Stats Box Light */
+.stat-card-light {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 24px;
     text-align: center;
-    font-size: 30px;
-    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
-    z-index: 1000;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    transition: all 0.3s ease;
+}
+
+.stat-card-light:hover {
+    border-color: var(--zana-primary);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 20px -5px rgba(115, 103, 240, 0.15);
+}
+
+.stat-val {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--text-heading);
+    line-height: 1.1;
+    margin-bottom: 6px;
+}
+
+/* Feature Cards Light */
+.card-feature-light {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 32px 28px;
+    height: 100%;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+
+.card-feature-light:hover {
+    transform: translateY(-6px);
+    border-color: var(--zana-primary);
+    box-shadow: 0 20px 35px rgba(115, 103, 240, 0.12);
+}
+
+.feature-icon-light {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: 0.3s;
+    font-size: 28px;
+    margin-bottom: 20px;
 }
 
-.phone-float:hover {
-    transform: scale(1.1);
-    color: #fff;
-    background: #9a0007;
+/* Sector Tab Card */
+.sector-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 24px;
+    transition: all 0.3s ease;
 }
 
-/* RESPONSIVE */
-@media (max-width: 768px) {
-    .hero-title {
-        font-size: 2.5rem;
-    }
-    .hero-section {
-        min-height: 500px;
-        padding: 60px 0;
-    }
-    .hero-glass {
-        padding: 25px;
-    }
+.sector-card:hover {
+    border-color: var(--zana-primary);
+    box-shadow: 0 10px 25px rgba(115, 103, 240, 0.08);
+}
+
+/* Comparison Table Light */
+.table-comparison {
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+.table-comparison th {
+    background: #f8fafc;
+    padding: 18px 24px;
+    font-weight: 700;
+    color: var(--text-heading);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.table-comparison td {
+    padding: 18px 24px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+/* Pricing Card Light */
+.pricing-card-light {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    padding: 40px 32px;
+    position: relative;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.pricing-card-light.featured {
+    border: 2px solid var(--zana-primary);
+    box-shadow: 0 20px 40px rgba(115, 103, 240, 0.18);
+    transform: scale(1.03);
+}
+
+.pricing-badge-light {
+    position: absolute;
+    top: -14px;
+    right: 24px;
+    background: linear-gradient(135deg, #7367f0 0%, #666cff 100%);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 6px 16px;
+    border-radius: 50px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* FAQ Accordion Light */
+.faq-light .accordion-item {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 16px !important;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+}
+
+.faq-light .accordion-button {
+    background: #ffffff;
+    color: var(--text-heading);
+    font-weight: 700;
+    font-size: 1.05rem;
+    padding: 22px 24px;
+    box-shadow: none;
+}
+
+.faq-light .accordion-button:not(.collapsed) {
+    color: var(--zana-primary);
+    background: var(--zana-primary-light);
+}
+
+.faq-light .accordion-body {
+    color: var(--text-body);
+    padding: 0 24px 24px 24px;
+    line-height: 1.6;
+}
+
+/* CTA Box Light */
+.cta-box-light {
+    background: linear-gradient(135deg, #7367f0 0%, #666cff 60%, #4f46e5 100%);
+    border-radius: 28px;
+    padding: 60px 40px;
+    color: #ffffff;
+    box-shadow: 0 25px 50px -12px rgba(115, 103, 240, 0.4);
+}
+
+/* Buttons Light System */
+.btn-zana-brand {
+    background: linear-gradient(135deg, #7367f0 0%, #666cff 100%);
+    color: #ffffff !important;
+    border: none;
+    font-weight: 700;
+    padding: 13px 28px;
+    border-radius: 50px;
+    box-shadow: 0 8px 20px rgba(115, 103, 240, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-zana-brand:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(115, 103, 240, 0.45);
+}
+
+.btn-zana-dark {
+    background: #0f172a;
+    color: #ffffff !important;
+    border: none;
+    font-weight: 700;
+    padding: 13px 28px;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+}
+
+.btn-zana-dark:hover {
+    background: #1e293b;
+    transform: translateY(-2px);
 }

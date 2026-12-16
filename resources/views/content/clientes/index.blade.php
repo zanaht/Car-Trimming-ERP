@@ -22,7 +22,7 @@
         @endif
       </form>
 
-      <button type="button" class="btn btn-outline-success" onclick="exportTableToExcel('clientes-table', 'clientes_zana')">
+      <button type="button" class="btn btn-outline-success" onclick="exportTableToExcel('clientes-table', 'clientes_zanacrm')">
         <i class="ri-file-excel-2-line me-1"></i> Exportar
       </button>
       <a href="{{ route('clientes.create') }}" class="btn btn-primary"><i class="ri-user-add-line me-1"></i> Nuevo Cliente</a>
@@ -34,34 +34,48 @@
       <thead>
         <tr>
           <th>Código</th>
-          <th>Nombre</th>
-          <th>Apellido</th>
+          <th>Cliente</th>
           <th>Teléfono</th>
           <th>Correo</th>
+          <th class="text-center">Trabajos</th>
+          <th class="text-end">Total Facturado</th>
           <th class="text-center">Acciones</th>
         </tr>
       </thead>
       <tbody>
         @foreach($clientes as $c)
+        @php
+          $encargosC = $c->vehiculos->flatMap->encargos;
+          $totalFactC = $encargosC->map(fn($e) => $e->factura)->filter()->sum('importe_total');
+        @endphp
         <tr>
           <td><strong class="text-primary">#{{ $c->id }}</strong></td>
-          <td>{{ $c->nombre }}</td>
-          <td>{{ $c->apellido }}</td>
+          <td>
+            <a href="{{ route('clientes.show', $c->id) }}" class="fw-bold text-heading text-decoration-none">
+              {{ $c->nombre }} {{ $c->apellido }}
+            </a>
+          </td>
           <td>{{ $c->telefono }}</td>
-          <td>{{ $c->correo }}</td>
+          <td>{{ $c->correo ?? '—' }}</td>
+          <td class="text-center">
+            <span class="badge bg-label-info">{{ $encargosC->count() }}</span>
+          </td>
+          <td class="text-end fw-bold text-success">
+            € {{ number_format($totalFactC, 2) }}
+          </td>
           <td>
             <div class="d-flex justify-content-center gap-2">
-              <a href="{{ route('clientes.show', $c->id) }}" class="btn btn-sm btn-outline-info" title="Ver historial">
-                <i class="ri-history-line me-1"></i> Historial
+              <a href="{{ route('clientes.show', $c->id) }}" class="btn btn-sm btn-primary" title="Ficha 360°">
+                <i class="ri-user-search-line me-1"></i> Ficha 360°
               </a>
-              <a href="{{ route('clientes.edit', $c->id) }}" class="btn btn-sm btn-primary">
-                <i class="ri-pencil-line me-1"></i> Editar
+              <a href="{{ route('clientes.edit', $c->id) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="ri-pencil-line"></i>
               </a>
 
               <form action="{{ route('clientes.destroy', $c->id) }}" method="POST" onsubmit="return confirm('¿Eliminar cliente del sistema?')">
                 @csrf @method('DELETE')
                 <button type="submit" class="btn btn-sm btn-outline-danger">
-                  <i class="ri-delete-bin-line me-1"></i> Eliminar
+                  <i class="ri-delete-bin-line"></i>
                 </button>
               </form>
             </div>
@@ -87,7 +101,7 @@ function exportTableToExcel(tableID, filename = ''){
     const rows = tableClone.querySelectorAll('tr');
     rows.forEach(row => { if(row.lastElementChild) row.removeChild(row.lastElementChild); });
     const tableHTML = tableClone.outerHTML.replace(/ /g, '%20');
-    filename = filename ? filename + '.xls' : 'clientes_zana.xls';
+    filename = filename ? filename + '.xls' : 'clientes_zanacrm.xls';
     downloadLink = document.createElement("a");
     document.body.appendChild(downloadLink);
     if(navigator.msSaveOrOpenBlob){

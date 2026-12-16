@@ -23,7 +23,7 @@
         @endif
       </form>
 
-      <button type="button" class="btn btn-outline-success" onclick="exportTableToExcel('presupuestos-table', 'presupuestos_zana')">
+      <button type="button" class="btn btn-outline-success" onclick="exportTableToExcel('presupuestos-table', 'presupuestos_zanacrm')">
         <i class="ri-file-excel-2-line me-1"></i> Exportar
       </button>
       <a href="{{ route('presupuestos.create') }}" class="btn btn-primary"><i class="ri-add-line me-1"></i> Nuevo Presupuesto</a>
@@ -62,10 +62,17 @@
           </td>
           <td>
             <div class="d-flex gap-2">
-              <a href="{{ route('presupuestos.edit', $p->id) }}" class="btn btn-sm btn-primary">Editar</a>
+              <a href="{{ route('presupuestos.imprimir', $p->id) }}" class="btn btn-sm btn-outline-info" target="_blank" title="Imprimir PDF">
+                <i class="ri-printer-line me-1"></i> PDF
+              </a>
+              <a href="{{ route('presupuestos.edit', $p->id) }}" class="btn btn-sm btn-primary">
+                <i class="ri-pencil-line me-1"></i> Editar
+              </a>
               <form action="{{ route('presupuestos.destroy', $p->id) }}" method="POST">
                 @csrf @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar?')">Borrar</button>
+                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar presupuesto?')">
+                  <i class="ri-delete-bin-line"></i>
+                </button>
               </form>
             </div>
           </td>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class UsoMaterial extends Model
 {
@@ -31,5 +32,64 @@ class UsoMaterial extends Model
     public function material()
     {
         return $this->belongsTo(Material::class);
+    }
+
+    protected static function booted()
+    {
+        static::creating(function (UsoMaterial $uso) {
+            static::consumirStock($uso->material_id, $uso->cantidad);
+        });
+
+        static::updating(function (UsoMaterial $uso) {
+            $materialAnterior = $uso->getOriginal('material_id');
+            $cantidadAnterior = $uso->getOriginal('cantidad');
+
+            if ((int) $materialAnterior === (int) $uso->material_id) {
+                $delta = $uso->cantidad - $cantidadAnterior;
+                if ($delta > 0) {
+                    static::consumirStock($uso->material_id, $delta);
+                } elseif ($delta < 0) {
+                    static::devolverStock($uso->material_id, abs($delta));
+                }
+            } else {
+                static::devolverStock($materialAnterior, $cantidadAnterior);
+                static::consumirStock($uso->material_id, $uso->cantidad);
+            }
+        });
+
+        static::deleting(function (UsoMaterial $uso) {
+            if ($uso->isForceDeleting()) {
+                return;
+            }
+            static::devolverStock($uso->material_id, $uso->cantidad);
+        });
+    }
+
+    protected static function consumirStock($materialId, $cantidad): void
+    {
+        $material = Material::lockForUpdate()->find($materialId);
+        if (!$material) {
+            throw ValidationException::withMessages([
+                'material_id' => 'El material no existe o está dado de baja.',
+            ]);
+        }
+
+        $disponible = round((float) $material->stock, 2);
+        $pedido = round((float) $cantidad, 2);
+        if ($disponible < $pedido) {
+            throw ValidationException::withMessages([
+                'cantidad' => "No hay stock suficiente de {$material->nombre}. Disponible: {$material->stock}.",
+            ]);
+        }
+
+        $material->decrement('stock', $cantidad);
+    }
+
+    protected static function devolverStock($materialId, $cantidad): void
+    {
+        $material = Material::withTrashed()->lockForUpdate()->find($materialId);
+        if ($material) {
+            $material->increment('stock', $cantidad);
+        }
     }
 }

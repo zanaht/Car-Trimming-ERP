@@ -15,7 +15,8 @@ class ClienteController extends Controller
     {
         $search = $request->get('search');
 
-        $clientes = Cliente::when($search, function ($query, $search) {
+        $clientes = Cliente::with(['vehiculos.encargos.factura'])
+        ->when($search, function ($query, $search) {
             return $query->where('nombre', 'like', "%{$search}%")
                 ->orWhere('apellido', 'like', "%{$search}%")
                 ->orWhere('telefono', 'like', "%{$search}%")
@@ -50,7 +51,7 @@ class ClienteController extends Controller
     }
 
     /**
-     * Visualización detallada de un cliente con todo su historial.
+     * Visualización detallada de un cliente con todo su historial 360°.
      */
     public function show(string $id)
     {

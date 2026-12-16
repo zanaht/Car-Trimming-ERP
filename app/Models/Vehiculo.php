@@ -9,7 +9,7 @@ class Vehiculo extends Model
 {
     use \Illuminate\Database\Eloquent\SoftDeletes;
 
-    protected $fillable = ['cliente_id', 'marca', 'modelo'];
+    protected $fillable = ['cliente_id', 'marca', 'modelo', 'matricula'];
 
     // El vehículo pertenece a un cliente
     public function cliente() {

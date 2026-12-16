@@ -22,7 +22,7 @@
         @endif
       </form>
 
-      <button type="button" class="btn btn-outline-success" onclick="exportTableToExcel('vehiculos-table', 'vehiculos_zana')">
+      <button type="button" class="btn btn-outline-success" onclick="exportTableToExcel('vehiculos-table', 'vehiculos_zanacrm')">
         <i class="ri-file-excel-2-line me-1"></i> Exportar
       </button>
       <a href="{{ route('vehiculos.create') }}" class="btn btn-primary"><i class="ri-add-line me-1"></i> Registrar Vehículo</a>
@@ -37,6 +37,7 @@
           <th>Dueño</th>
           <th>Marca</th>
           <th>Modelo</th>
+          <th>Matrícula</th>
           <th class="text-center">Acciones</th>
         </tr>
       </thead>
@@ -47,6 +48,7 @@
           <td><strong>{{ $v->cliente->nombre }}</strong></td>
           <td>{{ $v->marca }}</td>
           <td>{{ $v->modelo }}</td>
+          <td>{{ $v->matricula ?: '—' }}</td>
           <td>
             <div class="d-flex justify-content-center gap-2">
               <a href="{{ route('vehiculos.edit', $v->id) }}" class="btn btn-sm btn-primary">

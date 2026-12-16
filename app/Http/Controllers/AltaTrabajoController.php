@@ -43,6 +43,7 @@ class AltaTrabajoController extends Controller
             'correo'      => 'required|email|max:150',
             'marca'       => 'required|string|max:50',
             'modelo'      => 'required|string|max:50',
+            'matricula'   => ['required', 'string', 'max:15', 'regex:/^[A-Za-z0-9\s\-]+$/'],
             'descripcion' => 'required|string',
             'precio_materiales' => 'required|numeric|min:0',
             'precio_horas' => 'required|numeric|min:0',
@@ -67,24 +68,17 @@ class AltaTrabajoController extends Controller
                 $cliente = Cliente::where('telefono', $request->telefono)->first();
 
                 if (!$cliente) {
-                    // Si es nuevo, lo creamos
                     $cliente = Cliente::create([
                         'nombre'   => $request->nombre,
                         'apellido' => $request->apellido,
                         'correo'   => $request->correo,
                         'telefono' => $request->telefono,
                     ]);
-                } else {
-                    // Si ya existe, actualizamos sus datos por si han cambiado
-                    $cliente->update([
-                        'nombre'   => $request->nombre,
-                        'apellido' => $request->apellido,
-                        'correo'   => $request->correo,
-                    ]);
                 }
 
                 $marcaSlug = trim($request->marca);
                 $modeloSlug = trim($request->modelo);
+                $matricula = strtoupper(trim(preg_replace('/\s+/', ' ', $request->matricula)));
 
                 // Guardamos la marca y el modelo en las tablas auxiliares si no están
                 $marcaRef = \App\Models\Marca::firstOrCreate(['nombre' => $marcaSlug]);
@@ -94,11 +88,16 @@ class AltaTrabajoController extends Controller
                 ]);
 
                 // Vinculamos el coche al cliente
-                $vehiculo = Vehiculo::firstOrCreate([
-                    'cliente_id' => $cliente->id,
-                    'marca'      => $marcaSlug,
-                    'modelo'     => $modeloSlug,
-                ]);
+                $vehiculo = Vehiculo::firstOrCreate(
+                    [
+                        'cliente_id' => $cliente->id,
+                        'matricula'  => $matricula,
+                    ],
+                    [
+                        'marca'  => $marcaSlug,
+                        'modelo' => $modeloSlug,
+                    ]
+                );
 
                 // Creamos el encargo y lo ponemos en "Cita Agendada"
                 $encargo = Encargo::create([

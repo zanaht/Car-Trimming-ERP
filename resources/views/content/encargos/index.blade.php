@@ -49,7 +49,7 @@
       <thead>
         <tr>
           <th>Código</th>
-          <th>Vehículo (Dueño)</th>
+          <th>Bien / Equipo (Cliente)</th>
           <th>Descripción</th>
           <th>Estado</th>
           <th>Entrada</th>
@@ -61,35 +61,29 @@
         <tr>
           <td><strong class="text-primary">#{{ $e->id }}</strong></td>
           <td>
-            {{-- Mostramos marca y modelo resaltados, y justo debajo el nombre del dueño en pequeño --}}
             <strong>{{ $e->vehiculo->marca }} {{ $e->vehiculo->modelo }}</strong><br>
-            <small class="text-muted">{{ $e->vehiculo->cliente->nombre }}</small>
+            <small class="text-muted">Cliente: {{ $e->vehiculo->cliente->nombre }} {{ $e->vehiculo->cliente->apellido }}</small>
           </td>
 
-          {{-- Limitamos la descripción --}}
-          <td>{{ Str::limit($e->descripcion, 30) }}</td>
+          <td>{{ Str::limit($e->descripcion, 40) }}</td>
 
-          {{-- El estado del coche (pendiente, reparando, terminado) con un badge informativo --}}
           <td><span class="badge bg-label-info">{{ $e->estado }}</span></td>
 
           <td>{{ $e->fecha_entrada }}</td>
 
           <td>
-            <div class="d-flex">
-              {{-- Botón para editar los detalles del encargo --}}
-              <a href="{{ route('encargos.edit', $e->id) }}" class="btn btn-primary btn-sm me-2">
+            <div class="d-flex gap-2">
+              <a href="{{ route('encargos.show', $e->id) }}" class="btn btn-sm btn-outline-info" title="Ver Detalle">
+                <i class="ri-eye-line me-1"></i> Detalle
+              </a>
+              <a href="{{ route('encargos.edit', $e->id) }}" class="btn btn-sm btn-primary">
                 <i class="ri-pencil-line me-1"></i> Editar
               </a>
 
-              {{-- Formulario para eliminar el encargo con doble confirmación de seguridad --}}
-              <form action="{{ route('encargos.destroy', $e->id) }}" method="POST" onsubmit="return confirm('¿Borrar encargo?')">
+              <form action="{{ route('encargos.destroy', $e->id) }}" method="POST" onsubmit="return confirm('¿Eliminar encargo del sistema?')">
                 @csrf @method('DELETE')
-                <button type="submit"
-                  class="btn btn-sm btn-outline-danger d-flex align-items-center"
-                  {{-- Mensaje de advertencia para evitar accidentes --}}
-                  onclick="return confirm('¿Estás seguro de que deseas eliminar este encargo? Esta acción no se puede deshacer.')"
-                  title="Eliminar encargo">
-                  <i class="ri-delete-bin-line me-1"></i> Eliminar
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar encargo">
+                  <i class="ri-delete-bin-line"></i>
                 </button>
               </form>
             </div>

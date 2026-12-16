@@ -1,21 +1,21 @@
 <?php
 // Variables
 return [
-  "creatorName" => "ZANA",
+  "creatorName" => "ZANA CRM",
   "creatorUrl" => "#",
-  "templateName" => "ZANA",
-  "templateSuffix" => "Gestor de Taller",
+  "templateName" => "Zana CRM",
+  "templateSuffix" => "CRM & ERP Multi-Empresa",
   "templateVersion" => "1.0.0",
   "templateFree" => false,
-  "templateDescription" => "Gestor de Taller",
-  "templateKeyword" => "gestor, taller, admin",
+  "templateDescription" => "Zana CRM - Plataforma de gestión empresarial, clientes, presupuestos y facturación",
+  "templateKeyword" => "crm, erp, gestor, empresas, facturacion, clientes, proyectos",
   "licenseUrl" => "#",
   "livePreview" => "#",
   "productPage" => "#",
   "support" => "#",
   "adminTemplates" => "#",
   "bootstrapDashboard" => "#",
-  "ogTitle" => "Gestor de Taller",
+  "ogTitle" => "Zana CRM - Sistema de Gestión Empresarial",
   "ogImage" => "",
   "ogType" => "website",
   "moreThemes" => "#",
@@ -30,3 +30,4 @@ return [
   "dribbbleUrl" => "#",
   "instagramUrl" => "#"
 ];
+

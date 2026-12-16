@@ -30,6 +30,11 @@
         <input type="text" name="modelo" class="form-control" placeholder="Ej: Serie 3" required>
       </div>
 
+      <div class="mb-3">
+        <label class="form-label">Matrícula</label>
+        <input type="text" name="matricula" class="form-control" value="{{ old('matricula') }}" placeholder="Ej: 1234 ABC" required maxlength="15">
+      </div>
+
       <button type="submit" class="btn btn-primary">Guardar Vehículo</button>
       <a href="{{ route('vehiculos.index') }}" class="btn btn-outline-secondary">Cancelar</a>
     </form>

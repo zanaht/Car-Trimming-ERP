@@ -36,13 +36,14 @@ class FacturaController extends Controller
     {
         $request->validate([
             'encargo_id' => 'required|exists:encargos,id',
-            'importe_total' => 'required|numeric|min:0'
+            'importe_total' => 'required|numeric|min:0',
+            'fecha_pago' => 'nullable|date',
         ]);
 
         Factura::create([
             'encargo_id' => $request->encargo_id,
             'importe_total' => $request->importe_total,
-            'pagado' => $request->has('pagado'), 
+            'pagado' => $request->has('pagado'),
             'fecha_pago' => $request->fecha_pago
         ]);
 
@@ -59,11 +60,16 @@ class FacturaController extends Controller
     // Actualiza los datos o el estado de pago
     public function update(Request $request, $id)
     {
+        $datos = $request->validate([
+            'importe_total' => 'required|numeric|min:0',
+            'fecha_pago' => 'nullable|date',
+        ]);
+
         $factura = Factura::findOrFail($id);
         $factura->update([
-            'importe_total' => $request->importe_total,
+            'importe_total' => $datos['importe_total'],
             'pagado' => $request->has('pagado'),
-            'fecha_pago' => $request->fecha_pago
+            'fecha_pago' => $datos['fecha_pago'] ?? null
         ]);
 
         return redirect()->route('facturas.index')->with('success', 'Factura actualizada.');

@@ -6,6 +6,7 @@ use App\Models\UsoMaterial;
 use App\Models\Material;
 use App\Models\Encargo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UsoMaterialController extends Controller
 {
@@ -29,15 +30,23 @@ class UsoMaterialController extends Controller
     // lo multiplico por la cantidad que se diga. Así calculo el coste total automáticamente.
     public function store(Request $request)
     {
-        $material = Material::findOrFail($request->material_id);
-        $costo_total = $material->precio_unitario * $request->cantidad;
-
-        UsoMaterial::create([
-            'encargo_id' => $request->encargo_id,
-            'material_id' => $request->material_id,
-            'cantidad' => $request->cantidad,
-            'costo_total' => $costo_total
+        $datos = $request->validate([
+            'encargo_id' => 'required|exists:encargos,id',
+            'material_id' => 'required|exists:materiales,id',
+            'cantidad' => 'required|numeric|min:0.01',
         ]);
+
+        $material = Material::findOrFail($datos['material_id']);
+
+        DB::transaction(function () use ($datos, $material) {
+            UsoMaterial::create([
+                'encargo_id' => $datos['encargo_id'],
+                'material_id' => $datos['material_id'],
+                'cantidad' => $datos['cantidad'],
+                'costo_total' => $material->precio_unitario * $datos['cantidad'],
+            ]);
+        });
+
         return redirect()->route('usos_materiales.index')->with('success', 'Registro creado.');
     }
 
@@ -54,23 +63,33 @@ class UsoMaterialController extends Controller
     // Al actualizar, vuelvo a hacer el cálculo del coste total. 
     public function update(Request $request, $id)
     {
-        $uso = UsoMaterial::findOrFail($id);
-        $material = Material::findOrFail($request->material_id);
-        $costo_total = $material->precio_unitario * $request->cantidad;
-
-        $uso->update([
-            'encargo_id' => $request->encargo_id,
-            'material_id' => $request->material_id,
-            'cantidad' => $request->cantidad,
-            'costo_total' => $costo_total
+        $datos = $request->validate([
+            'encargo_id' => 'required|exists:encargos,id',
+            'material_id' => 'required|exists:materiales,id',
+            'cantidad' => 'required|numeric|min:0.01',
         ]);
+
+        $uso = UsoMaterial::findOrFail($id);
+        $material = Material::findOrFail($datos['material_id']);
+
+        DB::transaction(function () use ($uso, $datos, $material) {
+            $uso->update([
+                'encargo_id' => $datos['encargo_id'],
+                'material_id' => $datos['material_id'],
+                'cantidad' => $datos['cantidad'],
+                'costo_total' => $material->precio_unitario * $datos['cantidad'],
+            ]);
+        });
+
         return redirect()->route('usos_materiales.index')->with('success', 'Registro actualizado.');
     }
 
     // Si borras un registro, simplemente desaparece del historial del encargo.
     public function destroy($id)
     {
-        UsoMaterial::findOrFail($id)->delete();
+        DB::transaction(function () use ($id) {
+            UsoMaterial::findOrFail($id)->delete();
+        });
         return redirect()->back()->with('success', 'Eliminado correctamente.');
     }
 }

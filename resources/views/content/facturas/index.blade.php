@@ -25,7 +25,7 @@
         </form>
       </div>
       <div class="d-flex gap-2">
-        <button class="btn btn-outline-success btn-export-csv" data-filename="facturas_zana">
+        <button class="btn btn-outline-success btn-export-csv" data-filename="facturas_zanacrm">
           <i class="ri-file-excel-line me-1"></i> Exportar Excel
         </button>
       </div>

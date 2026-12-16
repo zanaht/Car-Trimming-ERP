@@ -97,6 +97,12 @@
                     <div id="resultados-busqueda-modelo" class="search-results d-none"></div>
                   </div>
               </div>
+              <div class="col-md-6">
+                  <div class="form-floating form-floating-outline">
+                    <input type="text" id="trabajo-matricula" name="matricula" class="form-control" placeholder="1234 ABC" required maxlength="15" autocomplete="off">
+                    <label for="trabajo-matricula">Matrícula</label>
+                  </div>
+              </div>
             </div>
         </div>
 
@@ -601,9 +607,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const vehContainer = document.getElementById('vehiculos-cliente-container');
         const vehLista = document.getElementById('lista-vehiculos-cliente');
         if (c.vehiculos?.length > 0) {
+            const esc = (valor) => String(valor ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
             vehLista.innerHTML = c.vehiculos.map(v => `
-                <button type="button" class="btn btn-outline-primary btn-sm" onclick="seleccionarVehiculo('${v.marca}', '${v.modelo}')">
-                    <i class="ri-car-line me-1"></i> ${v.marca} ${v.modelo}
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="seleccionarVehiculo('${esc(v.marca)}', '${esc(v.modelo)}', '${esc(v.matricula)}')">
+                    <i class="ri-car-line me-1"></i> ${v.marca} ${v.modelo}${v.matricula ? ' · ' + v.matricula : ''}
                 </button>
             `).join('');
             vehContainer.classList.remove('d-none');
@@ -612,9 +619,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     };
 
-    window.seleccionarVehiculo = function(marca, modelo) {
+    window.seleccionarVehiculo = function(marca, modelo, matricula) {
         document.getElementById('trabajo-marca').value = marca;
         document.getElementById('trabajo-modelo').value = modelo;
+        document.getElementById('trabajo-matricula').value = matricula || '';
         setTimeout(() => btnNext.click(), 300);
     };
 

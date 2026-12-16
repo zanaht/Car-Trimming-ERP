@@ -26,6 +26,10 @@
         <label class="form-label">Modelo</label>
         <input type="text" name="modelo" class="form-control" value="{{ $vehiculo->modelo }}" required>
       </div>
+      <div class="mb-3">
+        <label class="form-label">Matrícula</label>
+        <input type="text" name="matricula" class="form-control" value="{{ old('matricula', $vehiculo->matricula) }}" required maxlength="15">
+      </div>
       <button type="submit" class="btn btn-primary">Actualizar</button>
       <a href="{{ route('vehiculos.index') }}" class="btn btn-outline-secondary">Cancelar</a>
     </form>
