@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Empresa;
+use App\Models\User;
+use App\Services\EmpresaRoleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -16,27 +22,47 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        // 1. Validar datos
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
-        // 2. Intentar autenticar
+        $throttleKey = $this->throttleKey($request);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'email' => "Demasiados intentos fallidos. Inténtalo de nuevo en {$seconds} segundos.",
+            ])->onlyInput('email');
+        }
+
         if (Auth::attempt($credentials)) {
-            // Comprobar si está aprobado
-            if (!Auth::user()->is_approved) {
+            RateLimiter::clear($throttleKey);
+            $user = Auth::user();
+
+            if (!$user->is_approved) {
                 Auth::logout();
                 return back()->withErrors([
                     'email' => 'Tu cuenta está pendiente de aprobación por parte de un administrador.',
                 ])->onlyInput('email');
             }
 
+            if (!$user->empresa_id || !$user->empresa || !$user->empresa->activo) {
+                Auth::logout();
+                return back()->withErrors([
+                    'email' => 'Tu taller no está activo o no tiene una empresa asignada.',
+                ])->onlyInput('email');
+            }
+
+            setPermissionsTeamId($user->empresa_id);
             $request->session()->regenerate();
+
             return redirect()->route('dashboard-analytics');
         }
 
-        // 3. Si falla, volver con error
+        RateLimiter::hit($throttleKey, 60);
+
         return back()->withErrors([
             'email' => 'Las credenciales no coinciden con nuestros registros.',
         ])->onlyInput('email');
@@ -56,12 +82,13 @@ class AuthController extends Controller
         return view('content.authentications.auth-register-basic');
     }
 
-    public function register(Request $request)
+    public function register(Request $request, EmpresaRoleService $roleService)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers()->symbols(), 'confirmed'],
+            'nombre_taller' => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers()->symbols(), 'confirmed'],
         ], [
             'name.required' => 'El nombre es obligatorio.',
             'email.required' => 'El correo electrónico es obligatorio.',
@@ -75,39 +102,46 @@ class AuthController extends Controller
             'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
 
-        // Verificar si es el primer usuario (no hay ningun usuario en la base de datos)
-        $isFirstUser = User::count() == 0;
+        $nombreTaller = trim((string) $request->input('nombre_taller')) ?: 'Taller de ' . $request->name;
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'is_approved' => $isFirstUser, // El primer usuario se aprueba automaticamente
-            'role' => $isFirstUser ? 'admin' : 'user', // El primer usuario es admin
-        ]);
+        $user = DB::transaction(function () use ($request, $nombreTaller, $roleService) {
+            $empresa = Empresa::create([
+                'nombre' => $nombreTaller,
+                'email' => $request->email,
+                'plan' => 'free',
+                'estado_suscripcion' => 'trial',
+                'trial_ends_at' => now()->addDays(14),
+                'activo' => true,
+            ]);
 
-        if ($isFirstUser) {
-            // El primer usuario inicia sesion automaticamente
-            Auth::login($user);
-            return redirect()->route('dashboard-analytics')->with('success', 'Bienvenido. Eres el administrador principal.');
-        }
+            $roleService->provisionForEmpresa($empresa);
 
-        return redirect()->route('login')->with('success', 'Registro completado. Tu cuenta debe ser aprobada por un administrador antes de poder acceder.');
+            $user = new User([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'is_approved' => true,
+                'role' => 'admin',
+            ]);
+            $user->empresa_id = $empresa->id;
+            $user->save();
+
+            setPermissionsTeamId($empresa->id);
+            $user->assignRole('owner');
+
+            return $user;
+        });
+
+        Auth::login($user);
+        setPermissionsTeamId($user->empresa_id);
+        $request->session()->regenerate();
+
+        return redirect()->route('dashboard-analytics')
+            ->with('success', 'Bienvenido. Tu taller ha sido creado y eres el administrador principal.');
     }
 
-    // Metodo para que el admin pueda aprobar usuarios (añadir a otro controller o aqui mismo)
-    public function pendingUsers()
+    private function throttleKey(Request $request): string
     {
-        $pendingUsers = User::where('is_approved', false)->get();
-        return view('content.users.pending', compact('pendingUsers'));
-    }
-
-    public function approveUser($id)
-    {
-        $user = User::findOrFail($id);
-        $user->is_approved = true;
-        $user->save();
-
-        return redirect()->back()->with('success', 'Usuario aprobado correctamente');
+        return Str::transliterate(Str::lower((string) $request->input('email')) . '|' . $request->ip());
     }
 }

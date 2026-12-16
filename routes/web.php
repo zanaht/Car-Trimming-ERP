@@ -45,7 +45,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 | RUTAS PROTEGIDAS (Solo personal autenticado)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'tenant'])->group(function () {
 
     // --- RUTAS CRÍTICAS DE EDICIÓN Y CREACIÓN (Solamente Administradores) ---
     Route::middleware(['admin'])->group(function () {
@@ -65,8 +65,13 @@ Route::middleware(['auth'])->group(function () {
 
         // GESTIÓN DE USUARIOS
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios.index');
+        Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
         Route::put('/usuarios/{usuario}', [UserController::class, 'update'])->name('usuarios.update');
         Route::delete('/usuarios/{usuario}', [UserController::class, 'destroy'])->name('usuarios.destroy');
+
+        // CONFIGURACIÓN DEL TALLER
+        Route::get('/mi-taller', [\App\Http\Controllers\EmpresaController::class, 'edit'])->name('empresa.edit');
+        Route::put('/mi-taller', [\App\Http\Controllers\EmpresaController::class, 'update'])->name('empresa.update');
 
         // CMS GALERÍA PÚBLICA
         Route::resource('galeria', \App\Http\Controllers\GaleriaController::class)->only(['index', 'store', 'destroy']);

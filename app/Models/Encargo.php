@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Encargo extends Model
 {
-    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes, BelongsToEmpresa;
     protected $fillable = ['vehiculo_id', 'descripcion', 'estado', 'fecha_entrada', 'fecha_salida', 'cita_revision', 'hora_cita', 'cita_recogida', 'recordatorio_enviado', 'notas_internas'];
 
     // El Encargo pertenece a un Vehículo específico

@@ -13,6 +13,8 @@ class VehiculoController extends Controller
     // de una sola vez y no va preguntando a la base de datos por cada coche.
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Vehiculo::class);
+
         $search = $request->get('search');
 
         $vehiculos = Vehiculo::with('cliente')
@@ -34,6 +36,8 @@ class VehiculoController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Vehiculo::class);
+
         $clientes = Cliente::all();
         return view('content.vehiculos.create', compact('clientes'));
     }
@@ -41,6 +45,8 @@ class VehiculoController extends Controller
     // Aquí guardamos los datos del vehículo (matrícula, marca, modelo...).
     public function store(Request $request)
     {
+        $this->authorize('create', Vehiculo::class);
+
         $datos = $this->validar($request);
         $datos['matricula'] = $this->normalizarMatricula($datos['matricula']);
         Vehiculo::create($datos);
@@ -50,6 +56,8 @@ class VehiculoController extends Controller
     public function edit($id)
     {
         $vehiculo = Vehiculo::findOrFail($id);
+        $this->authorize('update', $vehiculo);
+
         $clientes = Cliente::all();
         return view('content.vehiculos.edit', compact('vehiculo', 'clientes'));
     }
@@ -57,9 +65,11 @@ class VehiculoController extends Controller
     // Actualizamos la ficha del vehículo con los nuevos datos que vengan del formulario.
     public function update(Request $request, $id)
     {
+        $vehiculo = Vehiculo::findOrFail($id);
+        $this->authorize('update', $vehiculo);
+
         $datos = $this->validar($request);
         $datos['matricula'] = $this->normalizarMatricula($datos['matricula']);
-        $vehiculo = Vehiculo::findOrFail($id);
         $vehiculo->update($datos);
         return redirect()->route('vehiculos.index');
     }
@@ -67,7 +77,7 @@ class VehiculoController extends Controller
     private function validar(Request $request): array
     {
         return $request->validate([
-            'cliente_id' => 'required|exists:clientes,id',
+            'cliente_id' => ['required', $this->tenantExists('clientes')],
             'marca' => 'required|string|max:50',
             'modelo' => 'required|string|max:50',
             'matricula' => ['required', 'string', 'max:15', 'regex:/^[A-Za-z0-9\s\-]+$/'],
@@ -82,7 +92,10 @@ class VehiculoController extends Controller
     // Borramos el coche del sistema. 
     public function destroy($id)
     {
-        Vehiculo::findOrFail($id)->delete();
+        $vehiculo = Vehiculo::findOrFail($id);
+        $this->authorize('delete', $vehiculo);
+
+        $vehiculo->delete();
         return redirect()->route('vehiculos.index');
     }
 }

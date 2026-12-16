@@ -11,6 +11,8 @@ class PresupuestoController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Presupuesto::class);
+
         $search = $request->get('search');
         $presupuestos = Presupuesto::with('encargo.vehiculo.cliente')
             ->when($search, function ($query, $search) {
@@ -26,6 +28,8 @@ class PresupuestoController extends Controller
 
     public function create(Request $request)
     {
+        $this->authorize('create', Presupuesto::class);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         $encargoSeleccionado = null;
 
@@ -38,8 +42,10 @@ class PresupuestoController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', Presupuesto::class);
+
         $request->validate([
-            'encargo_id' => 'required|exists:encargos,id',
+            'encargo_id' => ['required', $this->tenantExists('encargos')],
             'precio_materiales' => 'required|numeric|min:0',
             'precio_horas' => 'required|numeric|min:0',
         ]);
@@ -79,18 +85,22 @@ class PresupuestoController extends Controller
     public function edit($id)
     {
         $presupuesto = Presupuesto::findOrFail($id);
+        $this->authorize('update', $presupuesto);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         return view('content.presupuestos.edit', compact('presupuesto', 'encargos'));
     }
 
     public function update(Request $request, $id)
     {
+        $presupuesto = Presupuesto::findOrFail($id);
+        $this->authorize('update', $presupuesto);
+
         $datos = $request->validate([
             'precio_materiales' => 'required|numeric|min:0',
             'precio_horas' => 'required|numeric|min:0',
         ]);
 
-        $presupuesto = Presupuesto::findOrFail($id);
         $aceptadoAnterior = $presupuesto->aceptado;
         $aceptadoNuevo = $request->has('aceptado');
 
@@ -124,18 +134,23 @@ class PresupuestoController extends Controller
 
     public function destroy($id)
     {
-        Presupuesto::findOrFail($id)->delete();
+        $presupuesto = Presupuesto::findOrFail($id);
+        $this->authorize('delete', $presupuesto);
+
+        $presupuesto->delete();
         return redirect()->back()->with('success', 'Presupuesto eliminado.');
     }
 
     public function quickUpdate(Request $request, $id)
     {
+        $presupuesto = Presupuesto::findOrFail($id);
+        $this->authorize('update', $presupuesto);
+
         $datos = $request->validate([
             'total' => 'required|numeric|min:0',
             'nota_adicional' => 'nullable|string|max:500',
         ]);
 
-        $presupuesto = Presupuesto::findOrFail($id);
         $totalNuevo = $datos['total'];
         
         $nota = "Actualizado tras revisión presencial. ";
@@ -163,6 +178,8 @@ class PresupuestoController extends Controller
             'encargo.vehiculo.cliente',
             'encargo.usos_materiales.material'
         ])->findOrFail($id);
+
+        $this->authorize('view', $presupuesto);
 
         return view('content.presupuestos.pdf', compact('presupuesto'));
     }

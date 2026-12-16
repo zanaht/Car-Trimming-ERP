@@ -38,12 +38,26 @@
           </div>
         </div>
       @endif
-      <div class="input-group input-group-merge search-input-width">
-        <span class="input-group-text"><i class="ri-search-line text-primary"></i></span>
-        <input type="text" id="buscar-trabajador" class="form-control" placeholder="Buscar trabajador...">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="input-group input-group-merge search-input-width">
+          <span class="input-group-text"><i class="ri-search-line text-primary"></i></span>
+          <input type="text" id="buscar-trabajador" class="form-control" placeholder="Buscar trabajador...">
+        </div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoUsuario">
+          <i class="ri-user-add-line me-1"></i> Nuevo Trabajador
+        </button>
       </div>
     </div>
 
+    @if ($errors->any())
+      <div class="alert alert-danger mx-4">
+        <ul class="mb-0">
+          @foreach ($errors->all() as $error)
+            <li>{{ $error }}</li>
+          @endforeach
+        </ul>
+      </div>
+    @endif
     @if (session('success'))
       <div class="alert alert-success mx-4">{{ session('success') }}</div>
     @endif
@@ -66,9 +80,17 @@
           @php
             $bgColors = ['bg-primary', 'bg-success', 'bg-danger', 'bg-warning', 'bg-info', 'bg-dark'];
             $color = $bgColors[$usuario->id % count($bgColors)];
+            $rolActual = $usuario->roles->first()?->name ?? ($usuario->role === 'admin' ? 'admin' : 'operario');
+            $usuarioPayload = [
+                'id' => $usuario->id,
+                'name' => $usuario->name,
+                'email' => $usuario->email,
+                'role' => $rolActual,
+                'is_approved' => (bool) $usuario->is_approved,
+            ];
           @endphp
           <tr class="user-row">
-            <td onclick="abrirModalUsuario({{ json_encode($usuario) }})">
+            <td onclick='abrirModalUsuario(@json($usuarioPayload))'>
               <div class="d-flex align-items-center">
                 <div
                   class="avatar avatar-sm {{ $color }} me-3 d-flex align-items-center justify-content-center rounded-circle">
@@ -81,8 +103,8 @@
               </div>
             </td>
             <td>
-              <span class="badge bg-label-{{ $usuario->role === 'admin' ? 'danger' : 'primary' }}">
-                {{ strtoupper($usuario->role) }}
+              <span class="badge bg-label-{{ in_array($rolActual, ['owner', 'admin'], true) ? 'danger' : 'primary' }}">
+                {{ strtoupper($rolActual) }}
               </span>
             </td>
             <td>
@@ -94,7 +116,7 @@
             <td class="text-center" onclick="event.stopPropagation()">
               <div class="d-flex justify-content-center gap-2">
                 <button type="button" class="btn btn-sm btn-primary"
-                  onclick="abrirModalUsuario({{ json_encode($usuario) }})">
+                  onclick='abrirModalUsuario(@json($usuarioPayload))'>
                   <i class="ri-edit-2-line me-1"></i> Editar
                 </button>
                 <form action="{{ route('usuarios.destroy', $usuario->id) }}" method="POST" class="d-inline-block">
@@ -136,8 +158,11 @@
               <div class="col-md-6">
                 <label class="form-label fw-bold">Rol de Acceso</label>
                 <select name="role" id="edit_role" class="form-select">
-                  <option value="user">USER (Operario)</option>
+                  <option value="operario">OPERARIO (Tapicero)</option>
+                  <option value="comercial">COMERCIAL (Recepción)</option>
+                  <option value="contable">CONTABLE (Gestoría)</option>
                   <option value="admin">ADMIN (Gestor)</option>
+                  <option value="owner">OWNER (Dueño)</option>
                 </select>
               </div>
 
@@ -186,6 +211,54 @@
           <div class="modal-footer border-top">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
             <button type="submit" class="btn btn-primary px-4">Guardar Cambios</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ALTA DE NUEVO TRABAJADOR -->
+  <div class="modal fade" id="modalNuevoUsuario" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold">Añadir Trabajador al Taller</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form action="{{ route('usuarios.store') }}" method="POST">
+          @csrf
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Nombre Completo</label>
+                <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Correo Electrónico</label>
+                <input type="email" name="email" class="form-control" value="{{ old('email') }}" required>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Rol en el Taller</label>
+                <select name="role" class="form-select" required>
+                  <option value="operario">OPERARIO (Tapicero)</option>
+                  <option value="comercial">COMERCIAL (Recepción)</option>
+                  <option value="contable">CONTABLE (Gestoría)</option>
+                  <option value="admin">ADMIN (Gestor)</option>
+                </select>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Contraseña</label>
+                <input type="password" name="password" class="form-control" placeholder="Mínimo 8 caracteres (letras, números y símbolos)" required>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Confirmar Contraseña</label>
+                <input type="password" name="password_confirmation" class="form-control" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-top">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary px-4">Crear Trabajador</button>
           </div>
         </form>
       </div>
@@ -252,4 +325,52 @@
       }
     });
   </script>
+  <!-- MODAL DE ALTA DE NUEVO TRABAJADOR -->
+  <div class="modal fade" id="modalNuevoUsuario" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold">Añadir Trabajador al Taller</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form action="{{ route('usuarios.store') }}" method="POST">
+          @csrf
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Nombre Completo</label>
+                <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Correo Electrónico</label>
+                <input type="email" name="email" class="form-control" value="{{ old('email') }}" required>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Rol en el Taller</label>
+                <select name="role" class="form-select" required>
+                  <option value="operario">OPERARIO (Tapicero)</option>
+                  <option value="comercial">COMERCIAL (Recepción)</option>
+                  <option value="contable">CONTABLE (Gestoría)</option>
+                  <option value="admin">ADMIN (Gestor)</option>
+                </select>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Contraseña</label>
+                <input type="password" name="password" class="form-control" placeholder="Mínimo 8 caracteres (letras, números y símbolos)" required>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label fw-bold">Confirmar Contraseña</label>
+                <input type="password" name="password_confirmation" class="form-control" required>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-top">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary px-4">Crear Trabajador</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
 @endsection

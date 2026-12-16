@@ -13,6 +13,8 @@ class FotoController extends Controller
     // a la base de datos al querer sacar el nombre del cliente y el coche.
     public function index()
     {
+        $this->authorize('viewAny', Foto::class);
+
         $fotos = Foto::with('encargo.vehiculo.cliente')->latest()->get();
         return view('content.fotos.index', compact('fotos'));
     }
@@ -21,6 +23,8 @@ class FotoController extends Controller
     // Así el usuario solo tiene que elegir el coche en el desplegable.
     public function create()
     {
+        $this->authorize('create', Foto::class);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         // Obtenemos las categorías que ya se han usado antes
         $categorias = Foto::whereNotNull('categoria_texto')
@@ -34,9 +38,11 @@ class FotoController extends Controller
     // un mundo (máximo 2MB). Si el archivo llega bien, lo movemos a la carpeta 'trabajos'.
     public function store(Request $request)
     {
+        $this->authorize('create', Foto::class);
+
         $request->validate([
             'foto' => 'required|image|max:10240',
-            'encargo_id' => 'required|exists:encargos,id'
+            'encargo_id' => ['required', $this->tenantExists('encargos')],
         ]);
 
         if ($request->hasFile('foto')) {
@@ -61,6 +67,8 @@ class FotoController extends Controller
     public function edit($id)
     {
         $foto = Foto::findOrFail($id);
+        $this->authorize('update', $foto);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         return view('content.fotos.edit', compact('foto', 'encargos'));
     }
@@ -70,9 +78,14 @@ class FotoController extends Controller
     public function update(Request $request, $id)
     {
         $foto = Foto::findOrFail($id);
+        $this->authorize('update', $foto);
+
+        $request->validate([
+            'encargo_id' => ['required', $this->tenantExists('encargos')],
+            'foto' => 'nullable|image|max:10240',
+        ]);
 
         if ($request->hasFile('foto')) {
-            $request->validate(['foto' => 'image|max:10240']);
             Storage::disk('public')->delete($foto->ruta);
             $foto->ruta = $request->file('foto')->store('trabajos', 'public');
         }
@@ -91,6 +104,7 @@ class FotoController extends Controller
     public function destroy($id)
     {
         $foto = Foto::findOrFail($id);
+        $this->authorize('delete', $foto);
         
         // Primero borramos el archivo real del servidor
         Storage::disk('public')->delete($foto->ruta);

@@ -14,13 +14,17 @@ class AltaTrabajoController extends Controller
     // Buscamos clientes por nombre o telf para el autocompletado del wizard
     public function buscarCliente(Request $request)
     {
+        $this->authorize('viewAny', Cliente::class);
+
         $term = $request->query('q');
         if (!$term) return response()->json([]);
 
         $clientes = Cliente::with('vehiculos')
-            ->where('nombre', 'like', "%{$term}%")
-            ->orWhere('apellido', 'like', "%{$term}%")
-            ->orWhere('telefono', 'like', "%{$term}%")
+            ->where(function ($query) use ($term) {
+                $query->where('nombre', 'like', "%{$term}%")
+                    ->orWhere('apellido', 'like', "%{$term}%")
+                    ->orWhere('telefono', 'like', "%{$term}%");
+            })
             ->limit(5)
             ->get();
 
@@ -29,12 +33,15 @@ class AltaTrabajoController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Encargo::class);
+
         return view('content.taller.nuevo-trabajo');
     }
 
     // Aquí es donde se guarda todo: Cliente -> Coche -> Trabajo -> Presupuesto
     public function store(Request $request)
     {
+        $this->authorize('create', Encargo::class);
         // Validamos que no falte nada importante
         $request->validate([
             'nombre'      => 'required|string|max:100',

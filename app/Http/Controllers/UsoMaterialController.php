@@ -13,6 +13,8 @@ class UsoMaterialController extends Controller
     // Aquí saco el historial de qué materiales se han ido usando.
     public function index()
     {
+        $this->authorize('viewAny', UsoMaterial::class);
+
         $usos = UsoMaterial::with(['encargo.vehiculo', 'material'])->latest()->get();
         return view('content.usos_materiales.index', compact('usos'));
     }
@@ -21,6 +23,8 @@ class UsoMaterialController extends Controller
     // que tenemos en stock. 
     public function create()
     {
+        $this->authorize('create', UsoMaterial::class);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         $materiales = Material::all();
         return view('content.usos_materiales.create', compact('encargos', 'materiales'));
@@ -30,9 +34,11 @@ class UsoMaterialController extends Controller
     // lo multiplico por la cantidad que se diga. Así calculo el coste total automáticamente.
     public function store(Request $request)
     {
+        $this->authorize('create', UsoMaterial::class);
+
         $datos = $request->validate([
-            'encargo_id' => 'required|exists:encargos,id',
-            'material_id' => 'required|exists:materiales,id',
+            'encargo_id' => ['required', $this->tenantExists('encargos')],
+            'material_id' => ['required', $this->tenantExists('materiales')],
             'cantidad' => 'required|numeric|min:0.01',
         ]);
 
@@ -55,6 +61,8 @@ class UsoMaterialController extends Controller
     public function edit($id)
     {
         $uso = UsoMaterial::findOrFail($id);
+        $this->authorize('update', $uso);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         $materiales = Material::all();
         return view('content.usos_materiales.edit', compact('uso', 'encargos', 'materiales'));
@@ -63,13 +71,15 @@ class UsoMaterialController extends Controller
     // Al actualizar, vuelvo a hacer el cálculo del coste total. 
     public function update(Request $request, $id)
     {
+        $uso = UsoMaterial::findOrFail($id);
+        $this->authorize('update', $uso);
+
         $datos = $request->validate([
-            'encargo_id' => 'required|exists:encargos,id',
-            'material_id' => 'required|exists:materiales,id',
+            'encargo_id' => ['required', $this->tenantExists('encargos')],
+            'material_id' => ['required', $this->tenantExists('materiales')],
             'cantidad' => 'required|numeric|min:0.01',
         ]);
 
-        $uso = UsoMaterial::findOrFail($id);
         $material = Material::findOrFail($datos['material_id']);
 
         DB::transaction(function () use ($uso, $datos, $material) {
@@ -87,8 +97,11 @@ class UsoMaterialController extends Controller
     // Si borras un registro, simplemente desaparece del historial del encargo.
     public function destroy($id)
     {
-        DB::transaction(function () use ($id) {
-            UsoMaterial::findOrFail($id)->delete();
+        $uso = UsoMaterial::findOrFail($id);
+        $this->authorize('delete', $uso);
+
+        DB::transaction(function () use ($uso) {
+            $uso->delete();
         });
         return redirect()->back()->with('success', 'Eliminado correctamente.');
     }

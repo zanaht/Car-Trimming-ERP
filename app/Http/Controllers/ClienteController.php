@@ -13,17 +13,21 @@ class ClienteController extends Controller
      */
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Cliente::class);
+
         $search = $request->get('search');
 
         $clientes = Cliente::with(['vehiculos.encargos.factura'])
-        ->when($search, function ($query, $search) {
-            return $query->where('nombre', 'like', "%{$search}%")
-                ->orWhere('apellido', 'like', "%{$search}%")
-                ->orWhere('telefono', 'like', "%{$search}%")
-                ->orWhere('correo', 'like', "%{$search}%");
-        })
-        ->orderBy('created_at', 'desc')
-        ->paginate(15);
+            ->when($search, function ($query, $search) {
+                return $query->where(function ($q) use ($search) {
+                    $q->where('nombre', 'like', "%{$search}%")
+                        ->orWhere('apellido', 'like', "%{$search}%")
+                        ->orWhere('telefono', 'like', "%{$search}%")
+                        ->orWhere('correo', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
 
         return view('content.clientes.index', compact('clientes', 'search'));
     }
@@ -34,6 +38,8 @@ class ClienteController extends Controller
      */
     public function create()
     {
+        $this->authorize('create', Cliente::class);
+
         return view('content.clientes.create');
     }
 
@@ -44,6 +50,8 @@ class ClienteController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', Cliente::class);
+
         Cliente::create($request->only(['nombre', 'apellido', 'telefono', 'correo']));
 
         return redirect()->route('clientes.index')
@@ -60,6 +68,8 @@ class ClienteController extends Controller
             'vehiculos.encargos.factura',
         ])->findOrFail($id);
 
+        $this->authorize('view', $cliente);
+
         return view('content.clientes.show', compact('cliente'));
     }
 
@@ -71,6 +81,8 @@ class ClienteController extends Controller
     public function edit(string $id)
     {
         $cliente = Cliente::findOrFail($id);
+        $this->authorize('update', $cliente);
+
         return view('content.clientes.edit', compact('cliente'));
     }
 
@@ -82,6 +94,8 @@ class ClienteController extends Controller
     public function update(Request $request, string $id)
     {
         $cliente = Cliente::findOrFail($id);
+        $this->authorize('update', $cliente);
+
         $cliente->update($request->only(['nombre', 'apellido', 'telefono', 'correo']));
 
         return redirect()->route('clientes.index')
@@ -93,7 +107,10 @@ class ClienteController extends Controller
      */
     public function destroy(string $id)
     {
-        Cliente::findOrFail($id)->delete();
+        $cliente = Cliente::findOrFail($id);
+        $this->authorize('delete', $cliente);
+
+        $cliente->delete();
 
         return redirect()->route('clientes.index')
             ->with('success', 'Cliente eliminado del sistema.');

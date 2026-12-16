@@ -102,6 +102,8 @@ class CitaController extends Controller
     // Listado simple de la agenda
     public function index()
     {
+        $this->authorize('viewAny', Cita::class);
+
         $citas = Cita::with('encargo.vehiculo.cliente')
             ->orderBy('fecha')
             ->orderBy('hora')
@@ -112,33 +114,58 @@ class CitaController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Cita::class);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         return view('content.citas.create', compact('encargos'));
     }
 
     public function store(Request $request)
     {
-        Cita::create($request->all());
+        $this->authorize('create', Cita::class);
+
+        $datos = $this->validarCita($request);
+        Cita::create($datos);
         return redirect()->route('citas.index')->with('success', 'Cita guardada.');
     }
 
     public function edit($id)
     {
         $cita = Cita::findOrFail($id);
+        $this->authorize('update', $cita);
+
         $encargos = Encargo::with('vehiculo.cliente')->get();
         return view('content.citas.edit', compact('cita', 'encargos'));
     }
 
     public function update(Request $request, $id)
     {
-        Cita::findOrFail($id)->update($request->all());
+        $cita = Cita::findOrFail($id);
+        $this->authorize('update', $cita);
+
+        $datos = $this->validarCita($request);
+        $cita->update($datos);
         return redirect()->route('citas.index')->with('success', 'Cita actualizada.');
     }
 
     public function destroy($id)
     {
-        Cita::findOrFail($id)->delete();
+        $cita = Cita::findOrFail($id);
+        $this->authorize('delete', $cita);
+
+        $cita->delete();
         return redirect()->route('citas.index')->with('success', 'Cita eliminada.');
+    }
+
+    private function validarCita(Request $request): array
+    {
+        return $request->validate([
+            'encargo_id' => ['required', $this->tenantExists('encargos')],
+            'fecha' => 'required|date',
+            'hora' => 'required|string|max:10',
+            'tipo' => 'nullable|string|max:50',
+            'notas' => 'nullable|string|max:1000',
+        ]);
     }
 
     // Saca los días del MES solicitado que tienen cita (para pintar puntos en el mini-calendario)

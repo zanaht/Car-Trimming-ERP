@@ -15,7 +15,11 @@ class IsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (auth()->check() && auth()->user()->role !== 'admin') {
+        $user = auth()->user();
+
+        if ($user && !$user->esAdmin()) {
+            abort_if($request->expectsJson(), 403, 'Solo el administrador del taller puede realizar esta acción.');
+
             return back()->with('error', 'No tienes acceso a estas funcionalidades. Solo el administrador puede modificar la información.');
         }
 

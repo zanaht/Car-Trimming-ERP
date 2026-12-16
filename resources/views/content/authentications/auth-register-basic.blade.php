@@ -33,7 +33,11 @@
                     <form id="formAuthentication" class="mb-5" action="{{ route('register') }}" method="POST">
                         @csrf
                         <div class="form-floating form-floating-outline mb-5">
-                            <input type="text" class="form-control" id="username" name="name" placeholder="Tu nombre" value="{{ old('name') }}" autofocus required />
+                            <input type="text" class="form-control" id="nombre_taller" name="nombre_taller" placeholder="Ej: Tapicería García" value="{{ old('nombre_taller') }}" autofocus />
+                            <label for="nombre_taller">Nombre de tu taller</label>
+                        </div>
+                        <div class="form-floating form-floating-outline mb-5">
+                            <input type="text" class="form-control" id="username" name="name" placeholder="Tu nombre" value="{{ old('name') }}" required />
                             <label for="username">Nombre Completo</label>
                         </div>
                         <div class="form-floating form-floating-outline mb-5">

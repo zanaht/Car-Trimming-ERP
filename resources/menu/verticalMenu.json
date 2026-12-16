@@ -104,6 +104,13 @@
       "admin_only": true
     },
     {
+      "url": "mi-taller",
+      "name": "Mi Taller",
+      "icon": "menu-icon icon-base ri ri-store-2-line",
+      "slug": "empresa",
+      "admin_only": true
+    },
+    {
       "menuHeader": "Soporte"
     },
     {

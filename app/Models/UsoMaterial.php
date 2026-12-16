@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToEmpresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 class UsoMaterial extends Model
 {
-    use \Illuminate\Database\Eloquent\SoftDeletes;
+    use \Illuminate\Database\Eloquent\SoftDeletes, BelongsToEmpresa;
     // Le indicamos a Laravel el nombre exacto de la tabla, ya que al ser 
     // un nombre compuesto se lia
     protected $table = 'usos_materiales';

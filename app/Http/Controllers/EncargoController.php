@@ -18,6 +18,8 @@ class EncargoController extends Controller
      */
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Encargo::class);
+
         $search = $request->get('search');
 
         $encargos = Encargo::with('vehiculo.cliente', 'presupuesto')
@@ -107,6 +109,8 @@ class EncargoController extends Controller
      */
     public function create(Request $request)
     {
+        $this->authorize('create', Encargo::class);
+
         $vehiculos = Vehiculo::with('cliente')->get();
         $vehiculoSeleccionado = $request->get('vehiculo_id');
         $clienteId = $request->get('cliente_id');
@@ -119,8 +123,10 @@ class EncargoController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', Encargo::class);
+
         $request->validate([
-            'vehiculo_id' => 'required|exists:vehiculos,id',
+            'vehiculo_id' => ['required', $this->tenantExists('vehiculos')],
             'descripcion' => 'required|string',
             'fotos.*'     => 'image|max:3072' // validar cadascuna de les fotos
         ]);
@@ -155,6 +161,8 @@ class EncargoController extends Controller
     public function show($id)
     {
         $encargo = Encargo::with('vehiculo.cliente', 'presupuesto', 'factura')->findOrFail($id);
+        $this->authorize('view', $encargo);
+
         return view('content.encargos.show', compact('encargo'));
     }
 
@@ -164,6 +172,8 @@ class EncargoController extends Controller
     public function edit($id)
     {
         $encargo = Encargo::with(['vehiculo.cliente', 'presupuesto'])->findOrFail($id);
+        $this->authorize('update', $encargo);
+
         $vehiculos = Vehiculo::with('cliente')->get();
         $materiales_lista = \App\Models\Material::all();
 
@@ -177,6 +187,7 @@ class EncargoController extends Controller
     public function update(Request $request, $id)
     {
         $encargo = Encargo::findOrFail($id);
+        $this->authorize('update', $encargo);
 
         $request->validate([
             'descripcion' => 'required|string',
@@ -204,10 +215,11 @@ class EncargoController extends Controller
      */
     public function destroy($id)
     {
-        try {
-            DB::transaction(function () use ($id) {
-                $encargo = Encargo::findOrFail($id);
+        $encargo = Encargo::findOrFail($id);
+        $this->authorize('delete', $encargo);
 
+        try {
+            DB::transaction(function () use ($encargo) {
                 // Borrado lógico. La cascada del modelo devuelve el stock y conserva la factura.
                 $encargo->delete();
             });
@@ -239,6 +251,7 @@ class EncargoController extends Controller
         }
 
         $encargo = Encargo::findOrFail($id);
+        $this->authorize('moveStatus', $encargo);
 
         DB::transaction(function () use ($request, $encargo) {
             $encargo->estado = 'Pendiente Inicio';
@@ -352,6 +365,7 @@ class EncargoController extends Controller
     public function cambiarEstado(Request $request, $id)
     {
         $encargo = Encargo::findOrFail($id);
+        $this->authorize('moveStatus', $encargo);
         $nuevoEstado = $request->estado;
         $estadoAnterior = $encargo->estado;
 
