@@ -78,5 +78,17 @@ use Illuminate\Support\Facades\Route;
 
         @endif
         @endforeach
+
+        @if(Auth::check() && Auth::user()->is_superadmin)
+          <li class="menu-header mt-7">
+            <span class="menu-header-text">Plataforma SaaS</span>
+          </li>
+          <li class="menu-item {{ str_starts_with((string) Route::currentRouteName(), 'superadmin.') ? 'active' : '' }}">
+            <a href="{{ route('superadmin.talleres.index') }}" class="menu-link">
+              <i class="menu-icon icon-base ri ri-shield-star-line text-danger"></i>
+              <div>SuperAdmin Talleres</div>
+            </a>
+          </li>
+        @endif
     </ul>
 </aside>

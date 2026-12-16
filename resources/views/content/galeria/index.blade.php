@@ -3,7 +3,14 @@
 @section('title', 'Gestión de Galería Web')
 
 @section('content')
-<h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Marketing /</span> Galería Pública</h4>
+<div class="d-flex flex-wrap justify-content-between align-items-center py-3 mb-4 gap-2">
+  <h4 class="fw-bold mb-0"><span class="text-muted fw-light">Marketing /</span> Galería Pública</h4>
+  @if(auth()->user()?->empresa)
+    <a href="{{ route('portal.show', auth()->user()->empresa->slug) }}" target="_blank" class="btn btn-primary">
+      <i class="ri-external-link-line me-1"></i> Ver Mi Web Pública
+    </a>
+  @endif
+</div>
 
 <div class="row">
     <!-- Formulario para subir nueva foto -->

@@ -48,12 +48,18 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_approved' => 'boolean',
+            'is_superadmin' => 'boolean',
         ];
     }
 
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class);
+    }
+
+    public function esSuperAdmin(): bool
+    {
+        return (bool) $this->is_superadmin;
     }
 
     public function esAdmin(): bool

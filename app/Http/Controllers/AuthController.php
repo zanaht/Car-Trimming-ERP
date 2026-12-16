@@ -103,15 +103,17 @@ class AuthController extends Controller
         ]);
 
         $nombreTaller = trim((string) $request->input('nombre_taller')) ?: 'Taller de ' . $request->name;
+        $requiereAprobacion = (bool) config('saas.require_approval_on_register', false);
+        $trialDays = max(1, (int) config('saas.trial_days', 14));
 
-        $user = DB::transaction(function () use ($request, $nombreTaller, $roleService) {
+        $user = DB::transaction(function () use ($request, $nombreTaller, $roleService, $requiereAprobacion, $trialDays) {
             $empresa = Empresa::create([
                 'nombre' => $nombreTaller,
                 'email' => $request->email,
                 'plan' => 'free',
-                'estado_suscripcion' => 'trial',
-                'trial_ends_at' => now()->addDays(14),
-                'activo' => true,
+                'estado_suscripcion' => $requiereAprobacion ? 'pending' : 'trial',
+                'trial_ends_at' => $requiereAprobacion ? null : now()->addDays($trialDays),
+                'activo' => !$requiereAprobacion,
             ]);
 
             $roleService->provisionForEmpresa($empresa);
@@ -131,6 +133,11 @@ class AuthController extends Controller
 
             return $user;
         });
+
+        if ($requiereAprobacion) {
+            return redirect()->route('login')
+                ->with('success', 'Registro recibido. Tu taller está pendiente de activación por parte del administrador.');
+        }
 
         Auth::login($user);
         setPermissionsTeamId($user->empresa_id);

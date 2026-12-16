@@ -25,6 +25,11 @@ class FotoPolicy
         return $this->hasEmpresaPermission($user, 'encargos.mover');
     }
 
+    public function manageGallery(User $user): bool
+    {
+        return $this->hasEmpresaPermission($user, 'galeria.gestionar');
+    }
+
     public function update(User $user, Foto $foto): bool
     {
         return $this->canAccessRecord($user, $foto, 'galeria.gestionar');

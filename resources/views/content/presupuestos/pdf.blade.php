@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Presupuesto PRE-{{ str_pad($presupuesto->id, 6, "0", STR_PAD_LEFT) }} — Zana CRM</title>
+    <title>Presupuesto {{ $presupuesto->codigo_mostrado }}</title>
     <style>
         * { box-sizing: border-box; }
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; margin: 0; padding: 20px; font-size: 14px; line-height: 1.5; }
@@ -49,20 +49,31 @@
 
     <div class="invoice-card">
         <!-- Header -->
+        @php
+            $emp = $presupuesto->empresa;
+            $cli = $presupuesto->encargo->vehiculo->cliente;
+            $ivaPorcentaje = (float) ($presupuesto->iva_porcentaje ?: ($emp?->iva_defecto ?? 21));
+            $baseImponible = (float) $presupuesto->subtotal > 0 ? (float) $presupuesto->subtotal : round($presupuesto->total / (1 + ($ivaPorcentaje / 100)), 2);
+            $iva = (float) $presupuesto->iva_total > 0 ? (float) $presupuesto->iva_total : round($presupuesto->total - $baseImponible, 2);
+        @endphp
         <div class="invoice-header">
             <div>
-                <div class="brand-title">ZANA CRM</div>
+                <div class="brand-title">{{ $emp?->nombre ?? 'Taller de Tapicería' }}</div>
                 <div class="company-info">
-                    <strong>Sistema de Gestión Empresarial Multi-Empresa</strong><br>
-                    Presupuesto Valido por 30 días<br>
-                    Email: comercial@zanacrm.com | Web: zanacrm.app
+                    @if($emp?->nif)<strong>NIF/CIF:</strong> {{ $emp->nif }}<br>@endif
+                    @if($emp?->direccion){{ $emp->direccion }} {{ $emp->codigo_postal }} {{ $emp->ciudad }}<br>@endif
+                    @if($emp?->telefono)Tel: {{ $emp->telefono }}@endif
+                    @if($emp?->email) | {{ $emp->email }}@endif
                 </div>
             </div>
             <div class="invoice-title-block">
                 <div class="invoice-title" style="color: #ff9f43;">PRESUPUESTO</div>
                 <div class="meta-text">
-                    <strong>Número:</strong> PRE-{{ str_pad($presupuesto->id, 6, "0", STR_PAD_LEFT) }}<br>
+                    <strong>Número:</strong> {{ $presupuesto->codigo_mostrado }}<br>
                     <strong>Fecha:</strong> {{ $presupuesto->created_at->format('d/m/Y') }}<br>
+                    @if($presupuesto->valido_hasta)
+                    <strong>Válido hasta:</strong> {{ $presupuesto->valido_hasta->format('d/m/Y') }}<br>
+                    @endif
                     @if($presupuesto->aceptado)
                     <span class="badge-status badge-accepted">✔ PRESUPUESTO ACEPTADO</span>
                     @else
@@ -76,16 +87,44 @@
         <div class="client-box">
             <div class="client-title">PRESUPUESTADO A:</div>
             <div style="font-size: 16px; font-weight: bold; color: #0f172a;">
-                {{ $presupuesto->encargo->vehiculo->cliente->nombre }} {{ $presupuesto->encargo->vehiculo->cliente->apellido }}
+                {{ $cli->nombre_mostrado }}
             </div>
             <div style="margin-top: 4px; color: #475569;">
-                Teléfono: {{ $presupuesto->encargo->vehiculo->telefono ?? $presupuesto->encargo->vehiculo->cliente->telefono }} |
-                Email: {{ $presupuesto->encargo->vehiculo->cliente->correo ?? 'No especificado' }}<br>
-                <strong>Bien / Equipo de Referencia:</strong> {{ $presupuesto->encargo->vehiculo->marca }} {{ $presupuesto->encargo->vehiculo->modelo }} ({{ $presupuesto->encargo->vehiculo->matricula }})
+                @if($cli->nif_cif)NIF/CIF: {{ $cli->nif_cif }} | @endif
+                Teléfono: {{ $cli->telefono }} |
+                Email: {{ $cli->correo ?? 'No especificado' }}<br>
+                <strong>Vehículo:</strong> {{ $presupuesto->encargo->vehiculo->marca }} {{ $presupuesto->encargo->vehiculo->modelo }} ({{ $presupuesto->encargo->vehiculo->matricula }})
             </div>
         </div>
 
         <!-- Tabla de Detalle -->
+        @if($presupuesto->lineas->isNotEmpty())
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 48%;">Concepto</th>
+                    <th style="text-align: right; width: 12%;">Cant.</th>
+                    <th style="text-align: right; width: 16%;">Precio Base</th>
+                    <th style="text-align: right; width: 10%;">Dto %</th>
+                    <th style="text-align: right; width: 14%;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($presupuesto->lineas as $linea)
+                <tr>
+                    <td>
+                        <strong>{{ $linea->concepto }}</strong>
+                        <div style="font-size: 11px; color: #64748b;">{{ strtoupper(str_replace('_', ' ', $linea->tipo)) }} (IVA {{ number_format($linea->iva_porcentaje, 0) }}%)</div>
+                    </td>
+                    <td style="text-align: right;">{{ number_format($linea->cantidad, 2) }}</td>
+                    <td style="text-align: right;">{{ number_format($linea->precio_unitario, 2) }} €</td>
+                    <td style="text-align: right;">{{ number_format($linea->descuento, 0) }}%</td>
+                    <td style="text-align: right; font-weight: bold;">{{ number_format($linea->total_linea, 2) }} €</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @else
         <table>
             <thead>
                 <tr>
@@ -114,19 +153,22 @@
                 </tr>
             </tbody>
         </table>
+        @endif
+
+        @if($presupuesto->notas && $presupuesto->lineas->isNotEmpty())
+        <p style="font-size: 12px; color: #64748b; margin-top: -15px; margin-bottom: 20px;">
+            <strong>Notas:</strong> {{ $presupuesto->notas }}
+        </p>
+        @endif
 
         <!-- Totales e Impuestos -->
-        @php
-            $baseImponible = $presupuesto->total / 1.21;
-            $iva = $presupuesto->total - $baseImponible;
-        @endphp
         <table class="totals-table">
             <tr>
                 <td style="text-align: right; color: #64748b;">Base Imponible:</td>
                 <td style="text-align: right; font-weight: bold;">{{ number_format($baseImponible, 2) }} €</td>
             </tr>
             <tr>
-                <td style="text-align: right; color: #64748b;">IVA (21%):</td>
+                <td style="text-align: right; color: #64748b;">IVA ({{ number_format($ivaPorcentaje, 0) }}%):</td>
                 <td style="text-align: right; font-weight: bold;">{{ number_format($iva, 2) }} €</td>
             </tr>
             <tr class="row-total">
@@ -138,7 +180,7 @@
         <!-- Pie de Pagina -->
         <div class="invoice-footer">
             Presupuesto no vinculante hasta su confirmación por el cliente.<br>
-            Documento expedido por <strong>Zana CRM</strong>.
+            Documento expedido por <strong>{{ $emp?->nombre ?? 'GestorTaller' }}</strong>.
         </div>
     </div>
 

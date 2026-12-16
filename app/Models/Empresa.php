@@ -101,4 +101,51 @@ class Empresa extends Model
     {
         return $this->hasMany(Factura::class);
     }
+
+    public function planConfig(): array
+    {
+        $plans = config('saas.plans', []);
+        return $plans[$this->plan] ?? ($plans['free'] ?? [
+            'nombre' => 'Prueba Gratuita',
+            'precio_mensual' => 0,
+            'max_usuarios' => 2,
+            'descripcion' => '',
+        ]);
+    }
+
+    public function maxUsuarios(): ?int
+    {
+        $max = $this->planConfig()['max_usuarios'] ?? null;
+        return $max !== null ? (int) $max : null;
+    }
+
+    public function puedeAgregarUsuario(): bool
+    {
+        $max = $this->maxUsuarios();
+        if ($max === null) {
+            return true;
+        }
+
+        return $this->users()->count() < $max;
+    }
+
+    public function trialExpirado(): bool
+    {
+        return $this->estado_suscripcion === 'trial'
+            && $this->trial_ends_at !== null
+            && $this->trial_ends_at->isPast();
+    }
+
+    public function suscripcionVigente(): bool
+    {
+        if (!$this->activo) {
+            return false;
+        }
+
+        if ($this->trialExpirado()) {
+            return false;
+        }
+
+        return !in_array($this->estado_suscripcion, ['suspended', 'canceled', 'pending'], true);
+    }
 }

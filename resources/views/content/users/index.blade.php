@@ -122,7 +122,7 @@
                 <form action="{{ route('usuarios.destroy', $usuario->id) }}" method="POST" class="d-inline-block">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="btn btn-sm btn-outline-danger"
+                  <button type="submit" class="btn btn-sm btn-danger"
                     onclick="return confirm('¿Seguro que deseas eliminar definitivamente a este usuario?')">
                     <i class="ri-delete-bin-line me-1"></i> Eliminar
                   </button>

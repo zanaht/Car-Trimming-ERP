@@ -190,14 +190,16 @@
                 @if($interaccion->fecha_recordatorio)
                   <form action="{{ route('interacciones.toggle', $interaccion->id) }}" method="POST">
                     @csrf @method('PATCH')
-                    <button type="submit" class="btn btn-sm btn-outline-{{ $interaccion->completada ? 'secondary' : 'success' }}">
-                      <i class="ri-check-line"></i>
+                    <button type="submit" class="btn btn-sm btn-{{ $interaccion->completada ? 'secondary' : 'success' }}" title="{{ $interaccion->completada ? 'Reabrir' : 'Marcar como completado' }}">
+                      <i class="ri-check-line me-1"></i> {{ $interaccion->completada ? 'Hecho' : 'Completar' }}
                     </button>
                   </form>
                 @endif
-                <form action="{{ route('interacciones.destroy', $interaccion->id) }}" method="POST">
+                <form action="{{ route('interacciones.destroy', $interaccion->id) }}" method="POST" onsubmit="return confirm('¿Eliminar este seguimiento?')">
                   @csrf @method('DELETE')
-                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ri-delete-bin-line"></i></button>
+                  <button type="submit" class="btn btn-sm btn-danger" title="Eliminar seguimiento">
+                    <i class="ri-delete-bin-line me-1"></i> Eliminar
+                  </button>
                 </form>
               </div>
             </div>

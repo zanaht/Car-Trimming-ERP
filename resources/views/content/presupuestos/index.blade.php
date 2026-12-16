@@ -46,9 +46,9 @@
       <tbody>
         @foreach($presupuestos as $p)
         <tr>
-          <td><strong class="text-primary">#{{ $p->id }}</strong></td>
+          <td><strong class="text-primary">{{ $p->codigo_mostrado }}</strong></td>
           <td>
-            <strong>#{{ $p->encargo_id }}</strong> - {{ $p->encargo->vehiculo->cliente->nombre }}
+            <strong>#{{ $p->encargo_id }}</strong> - {{ $p->encargo->vehiculo->cliente->nombre_mostrado }}
           </td>
           <td>{{ number_format($p->precio_materiales, 2) }}€</td>
           <td>{{ number_format($p->precio_horas, 2) }}€</td>
@@ -70,8 +70,8 @@
               </a>
               <form action="{{ route('presupuestos.destroy', $p->id) }}" method="POST">
                 @csrf @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar presupuesto?')">
-                  <i class="ri-delete-bin-line"></i>
+                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar presupuesto?')" title="Eliminar presupuesto">
+                  <i class="ri-delete-bin-line me-1"></i> Eliminar
                 </button>
               </form>
             </div>

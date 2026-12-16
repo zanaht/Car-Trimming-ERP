@@ -131,7 +131,9 @@
                   </a>
                   <form action="{{ route('solicitudes.destroy', $sol->id) }}" method="POST" onsubmit="return confirm('¿Eliminar esta solicitud?')">
                     @csrf @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ri-delete-bin-line"></i></button>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Eliminar solicitud">
+                      <i class="ri-delete-bin-line me-1"></i> Eliminar
+                    </button>
                   </form>
                 </div>
               </td>

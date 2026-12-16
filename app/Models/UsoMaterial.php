@@ -38,7 +38,7 @@ class UsoMaterial extends Model
     protected static function booted()
     {
         static::creating(function (UsoMaterial $uso) {
-            static::consumirStock($uso->material_id, $uso->cantidad);
+            static::consumirStock($uso->material_id, $uso->cantidad, $uso->encargo_id);
         });
 
         static::updating(function (UsoMaterial $uso) {
@@ -48,13 +48,13 @@ class UsoMaterial extends Model
             if ((int) $materialAnterior === (int) $uso->material_id) {
                 $delta = $uso->cantidad - $cantidadAnterior;
                 if ($delta > 0) {
-                    static::consumirStock($uso->material_id, $delta);
+                    static::consumirStock($uso->material_id, $delta, $uso->encargo_id);
                 } elseif ($delta < 0) {
-                    static::devolverStock($uso->material_id, abs($delta));
+                    static::devolverStock($uso->material_id, abs($delta), $uso->encargo_id);
                 }
             } else {
-                static::devolverStock($materialAnterior, $cantidadAnterior);
-                static::consumirStock($uso->material_id, $uso->cantidad);
+                static::devolverStock($materialAnterior, $cantidadAnterior, $uso->encargo_id);
+                static::consumirStock($uso->material_id, $uso->cantidad, $uso->encargo_id);
             }
         });
 
@@ -62,11 +62,11 @@ class UsoMaterial extends Model
             if ($uso->isForceDeleting()) {
                 return;
             }
-            static::devolverStock($uso->material_id, $uso->cantidad);
+            static::devolverStock($uso->material_id, $uso->cantidad, $uso->encargo_id);
         });
     }
 
-    protected static function consumirStock($materialId, $cantidad): void
+    protected static function consumirStock($materialId, $cantidad, $encargoId = null): void
     {
         $material = Material::lockForUpdate()->find($materialId);
         if (!$material) {
@@ -83,14 +83,40 @@ class UsoMaterial extends Model
             ]);
         }
 
+        $nuevoStock = round($disponible - $pedido, 2);
         $material->decrement('stock', $cantidad);
+
+        MovimientoStock::create([
+            'material_id' => $material->id,
+            'user_id' => auth()->id(),
+            'encargo_id' => $encargoId,
+            'tipo' => 'salida',
+            'cantidad' => $pedido,
+            'stock_anterior' => $disponible,
+            'stock_nuevo' => $nuevoStock,
+            'motivo' => $encargoId ? "Consumo en encargo #{$encargoId}" : 'Consumo en taller',
+        ]);
     }
 
-    protected static function devolverStock($materialId, $cantidad): void
+    protected static function devolverStock($materialId, $cantidad, $encargoId = null): void
     {
         $material = Material::withTrashed()->lockForUpdate()->find($materialId);
         if ($material) {
+            $anterior = round((float) $material->stock, 2);
+            $devuelto = round((float) $cantidad, 2);
+            $nuevo = round($anterior + $devuelto, 2);
             $material->increment('stock', $cantidad);
+
+            MovimientoStock::create([
+                'material_id' => $material->id,
+                'user_id' => auth()->id(),
+                'encargo_id' => $encargoId,
+                'tipo' => 'ajuste',
+                'cantidad' => $devuelto,
+                'stock_anterior' => $anterior,
+                'stock_nuevo' => $nuevo,
+                'motivo' => $encargoId ? "Devolución de encargo #{$encargoId}" : 'Devolución de material',
+            ]);
         }
     }
 }

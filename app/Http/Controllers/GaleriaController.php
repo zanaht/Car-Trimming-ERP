@@ -13,6 +13,8 @@ class GaleriaController extends Controller
      */
     public function index()
     {
+        $this->authorize('viewAny', Foto::class);
+
         $fotos = Foto::where('es_publica', true)->latest()->get();
         $categoriasExistentes = Foto::whereNotNull('categoria_texto')
             ->distinct()
@@ -26,6 +28,8 @@ class GaleriaController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('manageGallery', Foto::class);
+
         $rules = [
             'titulo_galeria' => 'required|string|max:255',
             'descripcion' => 'required|string|max:500',
@@ -103,6 +107,7 @@ class GaleriaController extends Controller
     public function destroy($id)
     {
         $foto = Foto::findOrFail($id);
+        $this->authorize('delete', $foto);
         
         // Si tiene una relación (es un par), buscamos la otra
         if ($foto->tipo === 'antes') {

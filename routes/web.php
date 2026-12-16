@@ -34,6 +34,9 @@ Route::get('/', function () {
     return view('content.pages.landing', compact('fotos'));
 })->name('landing');
 
+Route::get('/taller/{slug}', [\App\Http\Controllers\PortalPublicoController::class, 'show'])->name('portal.show');
+Route::post('/taller/{slug}/presupuesto', [\App\Http\Controllers\PortalPublicoController::class, 'solicitarPresupuesto'])->name('portal.solicitar');
+
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -56,11 +59,6 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::resource('citas', CitaController::class)->except(['index', 'show']);
         Route::resource('usos_materiales', UsoMaterialController::class)->except(['index', 'show']);
         Route::resource('fotos', FotoController::class)->only(['edit', 'update', 'destroy']);
-        Route::resource('facturas', FacturaController::class)->except(['index', 'show']);
-        Route::patch('/facturas/{id}/pagar', [FacturaController::class, 'marcarPagado'])->name('facturas.marcarPagado');
-        Route::post('/presupuestos/{id}/quick-update', [PresupuestoController::class, 'quickUpdate'])->name('presupuestos.quickUpdate');
-        Route::get('/presupuestos/{id}/imprimir', [PresupuestoController::class, 'imprimir'])->name('presupuestos.imprimir');
-        Route::resource('presupuestos', PresupuestoController::class)->except(['index', 'show']);
 
         // GESTIÓN DE USUARIOS
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios.index');
@@ -71,6 +69,9 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         // CONFIGURACIÓN DEL TALLER
         Route::get('/mi-taller', [\App\Http\Controllers\EmpresaController::class, 'edit'])->name('empresa.edit');
         Route::put('/mi-taller', [\App\Http\Controllers\EmpresaController::class, 'update'])->name('empresa.update');
+
+        // MI SUSCRIPCIÓN SAAS
+        Route::get('/mi-suscripcion', [\App\Http\Controllers\SuscripcionController::class, 'show'])->name('suscripcion.show');
 
         // CMS GALERÍA PÚBLICA
         Route::resource('galeria', \App\Http\Controllers\GaleriaController::class)->only(['index', 'store', 'destroy']);
@@ -111,10 +112,23 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::resource('usos_materiales', UsoMaterialController::class)->only(['index', 'show']);
     Route::resource('fotos', FotoController::class)->only(['index', 'show', 'create', 'store']);
     Route::get('/facturas/{id}/imprimir', [FacturaController::class, 'imprimir'])->name('facturas.imprimir');
-    Route::resource('facturas', FacturaController::class)->only(['index', 'show']);
-    Route::resource('presupuestos', PresupuestoController::class)->only(['index', 'show']);
+    Route::patch('/facturas/{id}/pagar', [FacturaController::class, 'marcarPagado'])->name('facturas.marcarPagado');
+    Route::post('/facturas/{id}/pagos', [FacturaController::class, 'registrarPago'])->name('facturas.pagos.store');
+    Route::delete('/facturas/pagos/{pago}', [FacturaController::class, 'eliminarPago'])->name('facturas.pagos.destroy');
+    Route::resource('facturas', FacturaController::class)->except(['show']);
+
+    Route::post('/presupuestos/{id}/quick-update', [PresupuestoController::class, 'quickUpdate'])->name('presupuestos.quickUpdate');
+    Route::get('/presupuestos/{id}/imprimir', [PresupuestoController::class, 'imprimir'])->name('presupuestos.imprimir');
+    Route::resource('presupuestos', PresupuestoController::class)->except(['show']);
 
     Route::resource('clientes', ClienteController::class);
+
+    // Almacén: Proveedores, Compras y Movimientos de Stock (protegido por Policies)
+    Route::resource('proveedores', \App\Http\Controllers\ProveedorController::class)
+        ->parameters(['proveedores' => 'proveedor']);
+    Route::get('/almacen/movimientos', [\App\Http\Controllers\CompraController::class, 'movimientos'])->name('almacen.movimientos');
+    Route::post('/compras/{compra}/recibir', [\App\Http\Controllers\CompraController::class, 'recibir'])->name('compras.recibir');
+    Route::resource('compras', \App\Http\Controllers\CompraController::class)->except(['edit', 'update']);
 
     // CRM Comercial (Solicitudes/Leads e Interacciones, protegido por Policies)
     Route::get('/crm/solicitudes', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'index'])->name('solicitudes.index');
@@ -135,4 +149,16 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::post('/encargos/{id}/status', [EncargoController::class, 'cambiarEstado'])->name('encargos.updateStatus');
     Route::post('/encargos/{id}/aceptar-programar', [EncargoController::class, 'aceptarYProgramar'])->name('encargos.aceptar-programar');
 
+});
+
+/*
+|--------------------------------------------------------------------------
+| PANEL SUPERADMIN SAAS (Solo propietario de la plataforma)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/talleres', [\App\Http\Controllers\SuperAdminController::class, 'index'])->name('talleres.index');
+    Route::put('/talleres/{empresa}', [\App\Http\Controllers\SuperAdminController::class, 'updateEmpresa'])->name('talleres.update');
+    Route::patch('/talleres/{empresa}/toggle', [\App\Http\Controllers\SuperAdminController::class, 'toggleActivo'])->name('talleres.toggle');
+    Route::post('/talleres/{empresa}/extender-prueba', [\App\Http\Controllers\SuperAdminController::class, 'extenderPrueba'])->name('talleres.extender');
 });

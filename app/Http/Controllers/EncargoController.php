@@ -432,14 +432,7 @@ class EncargoController extends Controller
 
         if ($nuevoEstado == 'Entregado') {
             if ($encargo->presupuesto && $encargo->presupuesto->aceptado) {
-                Factura::firstOrCreate(
-                    ['encargo_id' => $encargo->id],
-                    [
-                        'importe_total' => $encargo->presupuesto->total,
-                        'pagado' => false, // Cambiado a false para permitir el marcado manual según el manual de usuario
-                        'fecha_pago' => null
-                    ]
-                );
+                app(\App\Services\DocumentoEconomicoService::class)->crearFacturaDesdeEncargo($encargo);
                 $encargo->fecha_salida = now();
             }
         }

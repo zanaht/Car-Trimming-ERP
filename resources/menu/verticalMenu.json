@@ -91,6 +91,21 @@
           "url": "materiales",
           "name": "Materiales",
           "slug": "materiales"
+        },
+        {
+          "url": "proveedores",
+          "name": "Proveedores",
+          "slug": "proveedores"
+        },
+        {
+          "url": "compras",
+          "name": "Compras / Pedidos",
+          "slug": "compras"
+        },
+        {
+          "url": "almacen/movimientos",
+          "name": "Movimientos Stock",
+          "slug": "almacen.movimientos"
         }
       ]
     },
@@ -123,6 +138,13 @@
       "name": "Mi Taller",
       "icon": "menu-icon icon-base ri ri-store-2-line",
       "slug": "empresa",
+      "admin_only": true
+    },
+    {
+      "url": "mi-suscripcion",
+      "name": "Mi Suscripción",
+      "icon": "menu-icon icon-base ri ri-vip-crown-line",
+      "slug": "suscripcion",
       "admin_only": true
     },
     {

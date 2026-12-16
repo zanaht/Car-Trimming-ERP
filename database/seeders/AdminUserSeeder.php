@@ -50,8 +50,9 @@ class AdminUserSeeder extends Seeder
         $usuario = User::updateOrCreate(['email' => $email], $datos);
         if (!$usuario->empresa_id) {
             $usuario->empresa_id = $empresa->id;
-            $usuario->save();
         }
+        $usuario->is_superadmin = true;
+        $usuario->save();
 
         setPermissionsTeamId($usuario->empresa_id);
         if (!$usuario->hasRole('owner')) {

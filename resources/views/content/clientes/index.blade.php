@@ -95,14 +95,14 @@
               <a href="{{ route('clientes.show', $c->id) }}" class="btn btn-sm btn-primary" title="Ficha 360°">
                 <i class="ri-user-search-line me-1"></i> Ficha 360°
               </a>
-              <a href="{{ route('clientes.edit', $c->id) }}" class="btn btn-sm btn-outline-secondary">
-                <i class="ri-pencil-line"></i>
+              <a href="{{ route('clientes.edit', $c->id) }}" class="btn btn-sm btn-warning text-white" title="Editar cliente">
+                <i class="ri-pencil-line me-1"></i> Editar
               </a>
 
               <form action="{{ route('clientes.destroy', $c->id) }}" method="POST" onsubmit="return confirm('¿Eliminar cliente del sistema?')">
                 @csrf @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-outline-danger">
-                  <i class="ri-delete-bin-line"></i>
+                <button type="submit" class="btn btn-sm btn-danger" title="Eliminar cliente">
+                  <i class="ri-delete-bin-line me-1"></i> Eliminar
                 </button>
               </form>
             </div>

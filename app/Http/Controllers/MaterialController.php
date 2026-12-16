@@ -109,10 +109,13 @@ class MaterialController extends Controller
     private function validarMaterial(Request $request): array
     {
         return $request->validate([
+            'proveedor_id' => ['nullable', $this->tenantExists('proveedores')],
             'nombre' => 'required|string|max:255',
+            'sku' => 'nullable|string|max:60',
             'tipo' => 'required|string|max:100',
             'unidad' => 'required|string|max:50',
             'precio_unitario' => 'required|numeric|min:0',
+            'precio_coste' => 'nullable|numeric|min:0',
             'stock' => 'required|numeric|min:0',
             'stock_minimo' => 'nullable|numeric|min:0',
             'descripcion' => 'nullable|string|max:1000',

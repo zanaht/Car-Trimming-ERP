@@ -17,6 +17,16 @@
         </div>
 
         <div class="card-body pt-4">
+          <div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+              <strong>Escaparate Público de tu Taller:</strong>
+              <code class="ms-1">{{ route('portal.show', $empresa->slug) }}</code>
+            </div>
+            <a href="{{ route('portal.show', $empresa->slug) }}" target="_blank" class="btn btn-sm btn-primary">
+              <i class="ri-external-link-line me-1"></i> Abrir Web Pública
+            </a>
+          </div>
+
           @if (session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
           @endif

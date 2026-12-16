@@ -39,6 +39,16 @@ class SetEmpresaContext
 
         setPermissionsTeamId($user->empresa_id);
 
+        if (
+            !$user->is_superadmin
+            && !$user->empresa->suscripcionVigente()
+            && !$request->routeIs('suscripcion.*')
+            && !$request->routeIs('logout')
+        ) {
+            return redirect()->route('suscripcion.show')
+                ->with('error', 'Tu periodo de prueba ha finalizado o tu suscripción requiere renovación.');
+        }
+
         return $next($request);
     }
 }

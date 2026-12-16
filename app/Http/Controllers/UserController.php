@@ -54,6 +54,14 @@ class UserController extends Controller
         ]);
 
         $empresa = auth()->user()->empresa;
+
+        if (!$empresa->puedeAgregarUsuario()) {
+            $max = $empresa->maxUsuarios();
+            $planNombre = $empresa->planConfig()['nombre'] ?? $empresa->plan;
+
+            return back()->with('error', "Has alcanzado el límite de {$max} usuarios de tu plan actual ({$planNombre}). Actualiza tu plan en Mi Suscripción para añadir más trabajadores.");
+        }
+
         $legacyRole = in_array($request->role, ['admin', 'owner'], true) ? 'admin' : 'user';
         $spatieRole = $request->role === 'user' ? 'operario' : $request->role;
 

@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->alias([
         'admin' => \App\Http\Middleware\IsAdmin::class,
         'tenant' => \App\Http\Middleware\SetEmpresaContext::class,
+        'superadmin' => \App\Http\Middleware\IsSuperAdmin::class,
     ]);
   })
   ->withExceptions(function (Exceptions $exceptions) {
