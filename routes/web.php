@@ -61,7 +61,6 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         Route::post('/presupuestos/{id}/quick-update', [PresupuestoController::class, 'quickUpdate'])->name('presupuestos.quickUpdate');
         Route::get('/presupuestos/{id}/imprimir', [PresupuestoController::class, 'imprimir'])->name('presupuestos.imprimir');
         Route::resource('presupuestos', PresupuestoController::class)->except(['index', 'show']);
-        Route::resource('clientes', ClienteController::class)->except(['index', 'show']);
 
         // GESTIÓN DE USUARIOS
         Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios.index');
@@ -115,8 +114,19 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::resource('facturas', FacturaController::class)->only(['index', 'show']);
     Route::resource('presupuestos', PresupuestoController::class)->only(['index', 'show']);
 
-    Route::get('/clientes', [ClienteController::class, 'index'])->name('clientes.index');
-    Route::resource('clientes', ClienteController::class)->only(['show']);
+    Route::resource('clientes', ClienteController::class);
+
+    // CRM Comercial (Solicitudes/Leads e Interacciones, protegido por Policies)
+    Route::get('/crm/solicitudes', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'index'])->name('solicitudes.index');
+    Route::post('/crm/solicitudes', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'store'])->name('solicitudes.store');
+    Route::get('/crm/solicitudes/{solicitud}', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'show'])->name('solicitudes.show');
+    Route::patch('/crm/solicitudes/{solicitud}/etapa', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'updateEtapa'])->name('solicitudes.etapa');
+    Route::post('/crm/solicitudes/{solicitud}/convertir', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'convertirAEncargo'])->name('solicitudes.convertir');
+    Route::delete('/crm/solicitudes/{solicitud}', [\App\Http\Controllers\SolicitudPresupuestoController::class, 'destroy'])->name('solicitudes.destroy');
+
+    Route::post('/crm/interacciones', [\App\Http\Controllers\InteraccionCrmController::class, 'store'])->name('interacciones.store');
+    Route::patch('/crm/interacciones/{interaccion}/toggle', [\App\Http\Controllers\InteraccionCrmController::class, 'toggleCompletada'])->name('interacciones.toggle');
+    Route::delete('/crm/interacciones/{interaccion}', [\App\Http\Controllers\InteraccionCrmController::class, 'destroy'])->name('interacciones.destroy');
 
     // Kanbans y Flujos de Taller (Operarios deben poder mover tarjetas)
 

@@ -4,30 +4,18 @@
 
 @section('content')
 <div class="card">
-  <div class="card-header">
-    <h5>Editar Cliente</h5>
+  <div class="card-header border-bottom">
+    <h5 class="mb-0">Editar Cliente: {{ $cliente->nombre_mostrado }}</h5>
   </div>
-  <div class="card-body">
+  <div class="card-body pt-4">
     <form action="{{ route('clientes.update', $cliente->id) }}" method="POST">
       @csrf @method('PUT')
-      <div class="mb-3">
-        <label class="form-label">Nombre</label>
-        <input type="text" name="nombre" class="form-control" value="{{ $cliente->nombre }}" required>
+      @include('content.clientes._form', ['cliente' => $cliente])
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Actualizar Cliente</button>
+        <a href="{{ route('clientes.show', $cliente->id) }}" class="btn btn-outline-secondary">Cancelar</a>
       </div>
-      <div class="mb-3">
-        <label class="form-label">Apellido</label>
-        <input type="text" name="apellido" class="form-control" value="{{ $cliente->apellido }}" required>
-      </div>
-      <div class="mb-3">
-        <label class="form-label">Teléfono</label>
-        <input type="text" name="telefono" class="form-control" value="{{ $cliente->telefono }}" required>
-      </div>
-      <div class="mb-3">
-        <label class="form-label">correo</label>
-        <input type="email" name="correo" class="form-control" value="{{ $cliente->correo }}" required>
-      </div>
-      <button type="submit" class="btn btn-primary">Actualizar</button>
-      <a href="{{ route('clientes.index') }}" class="btn btn-outline-secondary">Cancelar</a>
     </form>
   </div>
 </div>

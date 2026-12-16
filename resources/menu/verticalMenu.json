@@ -7,6 +7,21 @@
       "slug": "dashboard-analytics"
     },
     {
+      "menuHeader": "CRM Comercial"
+    },
+    {
+      "url": "/crm/solicitudes",
+      "name": "Solicitudes / Leads",
+      "icon": "menu-icon icon-base ri ri-customer-service-2-line",
+      "slug": "solicitudes"
+    },
+    {
+      "url": "/clientes",
+      "name": "Clientes & Flotas",
+      "icon": "menu-icon icon-base ri ri-contacts-book-line",
+      "slug": "clientes"
+    },
+    {
       "menuHeader": "Operaciones Taller"
     },
     {

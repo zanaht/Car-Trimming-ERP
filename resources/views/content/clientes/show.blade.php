@@ -115,12 +115,35 @@
               {{ strtoupper(substr($cliente->nombre, 0, 1)) }}{{ strtoupper(substr($cliente->apellido, 0, 1)) }}
             </span>
           </div>
-          <h4 class="mb-1 fw-bold">{{ $cliente->nombre }} {{ $cliente->apellido }}</h4>
-          <span class="badge bg-label-primary px-3 py-1 rounded-pill mb-3">Cliente Verificado</span>
+          <h4 class="mb-1 fw-bold">{{ $cliente->nombre_mostrado }}</h4>
+          @if($cliente->tipo_cliente !== 'particular' && $cliente->razon_social)
+            <p class="text-muted small mb-1">Contacto: {{ $cliente->nombre }} {{ $cliente->apellido }}</p>
+          @endif
+          <span class="badge bg-label-primary px-3 py-1 rounded-pill mb-3">
+            {{ \App\Models\Cliente::TIPOS[$cliente->tipo_cliente] ?? 'Particular' }}
+          </span>
 
           <div class="border-top pt-3 text-start">
-            <h6 class="fw-bold mb-3">Información de Contacto</h6>
+            <h6 class="fw-bold mb-3">Información de Contacto y Fiscal</h6>
             <ul class="list-unstyled mb-0">
+              @if($cliente->nif_cif)
+              <li class="mb-3 d-flex align-items-center">
+                <i class="ri-bank-card-line text-primary me-2 fs-5"></i>
+                <div>
+                  <small class="d-block text-muted">NIF / CIF</small>
+                  <span class="fw-bold text-dark">{{ $cliente->nif_cif }}</span>
+                </div>
+              </li>
+              @endif
+              @if($cliente->direccion_fiscal || $cliente->ciudad)
+              <li class="mb-3 d-flex align-items-center">
+                <i class="ri-map-pin-line text-primary me-2 fs-5"></i>
+                <div>
+                  <small class="d-block text-muted">Dirección Fiscal</small>
+                  <span class="fw-bold text-dark">{{ trim(($cliente->direccion_fiscal ?? '') . ' ' . ($cliente->codigo_postal ?? '') . ' ' . ($cliente->ciudad ?? '')) }}</span>
+                </div>
+              </li>
+              @endif
               <li class="mb-3 d-flex align-items-center">
                 <i class="ri-phone-line text-primary me-2 fs-5"></i>
                 <div>
@@ -169,6 +192,11 @@
           <li class="nav-item">
             <button type="button" class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#tab-facturas" aria-controls="tab-facturas" aria-selected="false">
               <i class="ri-file-text-line me-1"></i> Facturación ({{ $facturas->count() }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#tab-crm" aria-controls="tab-crm" aria-selected="false">
+              <i class="ri-chat-history-line me-1"></i> Seguimiento CRM ({{ $cliente->interacciones->count() }})
             </button>
           </li>
         </ul>
@@ -329,6 +357,82 @@
               <i class="ri-file-text-line display-4 text-muted mb-2"></i>
               <p>No se han emitido facturas para este cliente aún.</p>
             </div>
+            @endif
+          </div>
+
+          <!-- Tab 4: Seguimiento CRM -->
+          <div class="tab-pane fade p-3" id="tab-crm" role="tabpanel">
+            <form action="{{ route('interacciones.store') }}" method="POST" class="card border shadow-none mb-4">
+              @csrf
+              <input type="hidden" name="cliente_id" value="{{ $cliente->id }}">
+              <div class="card-body">
+                <h6 class="fw-bold mb-3">Registrar Llamada, WhatsApp o Nota</h6>
+                <div class="row g-2">
+                  <div class="col-md-4">
+                    <select name="tipo" class="form-select" required>
+                      @foreach(\App\Models\InteraccionCrm::TIPOS as $key => $info)
+                        <option value="{{ $key }}">{{ $info['label'] }}</option>
+                      @endforeach
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <input type="date" name="fecha_recordatorio" class="form-control" title="Fecha de recordatorio (opcional)">
+                  </div>
+                  <div class="col-md-4 text-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                      <i class="ri-add-line me-1"></i> Guardar Nota
+                    </button>
+                  </div>
+                  <div class="col-12 mt-2">
+                    <textarea name="resumen" rows="2" class="form-control" placeholder="Ej: Pide presupuesto para tapizar techo y 2 paneles..." required></textarea>
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            @if($cliente->interacciones->count() > 0)
+              <div class="d-flex flex-column gap-2">
+                @foreach($cliente->interacciones as $interaccion)
+                  @php
+                    $meta = \App\Models\InteraccionCrm::TIPOS[$interaccion->tipo] ?? \App\Models\InteraccionCrm::TIPOS['nota'];
+                  @endphp
+                  <div class="border rounded p-3 d-flex justify-content-between align-items-start gap-2 {{ $interaccion->completada ? 'bg-light' : '' }}">
+                    <div>
+                      <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-label-{{ $meta['color'] }}">
+                          <i class="{{ $meta['icon'] }} me-1"></i>{{ $meta['label'] }}
+                        </span>
+                        <small class="text-muted">{{ $interaccion->created_at->format('d/m/Y H:i') }} · {{ $interaccion->autor?->name ?? 'Sistema' }}</small>
+                        @if($interaccion->fecha_recordatorio)
+                          <span class="badge bg-label-{{ $interaccion->completada ? 'success' : 'warning' }}">
+                            Recordatorio: {{ $interaccion->fecha_recordatorio->format('d/m/Y') }}
+                            {{ $interaccion->completada ? '(Hecho)' : '' }}
+                          </span>
+                        @endif
+                      </div>
+                      <p class="mb-0 {{ $interaccion->completada ? 'text-decoration-line-through text-muted' : '' }}">{{ $interaccion->resumen }}</p>
+                    </div>
+                    <div class="d-flex gap-1">
+                      @if($interaccion->fecha_recordatorio)
+                        <form action="{{ route('interacciones.toggle', $interaccion->id) }}" method="POST">
+                          @csrf @method('PATCH')
+                          <button type="submit" class="btn btn-sm btn-outline-{{ $interaccion->completada ? 'secondary' : 'success' }}" title="Marcar completado">
+                            <i class="ri-check-line"></i>
+                          </button>
+                        </form>
+                      @endif
+                      <form action="{{ route('interacciones.destroy', $interaccion->id) }}" method="POST">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                          <i class="ri-delete-bin-line"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                @endforeach
+              </div>
+            @else
+              <p class="text-center text-muted py-3 mb-0">No hay interacciones registradas con este cliente todavía.</p>
             @endif
           </div>
         </div>

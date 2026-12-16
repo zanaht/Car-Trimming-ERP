@@ -2,26 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Cliente;
+use Illuminate\Http\Request;
 
 class ClienteController extends Controller
 {
-    /**
-     * Lista la base de datos completa de clientes.
-     * Recupera todos los registros para mostrar en la tabla principal de administración.
-     */
     public function index(Request $request)
     {
         $this->authorize('viewAny', Cliente::class);
 
         $search = $request->get('search');
+        $tipo = $request->get('tipo');
 
         $clientes = Cliente::with(['vehiculos.encargos.factura'])
+            ->when($tipo && in_array($tipo, array_keys(Cliente::TIPOS), true), function ($query) use ($tipo) {
+                $query->where('tipo_cliente', $tipo);
+            })
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
                     $q->where('nombre', 'like', "%{$search}%")
                         ->orWhere('apellido', 'like', "%{$search}%")
+                        ->orWhere('razon_social', 'like', "%{$search}%")
+                        ->orWhere('nif_cif', 'like', "%{$search}%")
                         ->orWhere('telefono', 'like', "%{$search}%")
                         ->orWhere('correo', 'like', "%{$search}%");
                 });
@@ -29,13 +31,9 @@ class ClienteController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
-        return view('content.clientes.index', compact('clientes', 'search'));
+        return view('content.clientes.index', compact('clientes', 'search', 'tipo'));
     }
 
-    /**
-     * Carga el formulario de registro.
-     * Proporciona la interfaz para dar de alta a nuevos clientes en el sistema.
-     */
     public function create()
     {
         $this->authorize('create', Cliente::class);
@@ -43,29 +41,24 @@ class ClienteController extends Controller
         return view('content.clientes.create');
     }
 
-    /**
-     * Persiste el nuevo cliente en la base de datos.
-     * Se utiliza 'only' para filtrar la entrada por seguridad, permitiendo 
-     * solo los campos definidos en el esquema del taller.
-     */
     public function store(Request $request)
     {
         $this->authorize('create', Cliente::class);
 
-        Cliente::create($request->only(['nombre', 'apellido', 'telefono', 'correo']));
+        $datos = $this->validarCliente($request);
+        $cliente = Cliente::create($datos);
 
-        return redirect()->route('clientes.index')
+        return redirect()->route('clientes.show', $cliente->id)
             ->with('success', 'Cliente registrado correctamente.');
     }
 
-    /**
-     * Visualización detallada de un cliente con todo su historial 360°.
-     */
     public function show(string $id)
     {
         $cliente = Cliente::with([
             'vehiculos.encargos.presupuesto',
             'vehiculos.encargos.factura',
+            'interacciones.autor',
+            'solicitudes',
         ])->findOrFail($id);
 
         $this->authorize('view', $cliente);
@@ -73,11 +66,6 @@ class ClienteController extends Controller
         return view('content.clientes.show', compact('cliente'));
     }
 
-    /**
-     * Obtiene los datos del cliente para modificarlos.
-     * El método findOrFail garantiza que si el cliente no existe (por ID inválido), 
-     * el sistema devuelva un error 404 controlado.
-     */
     public function edit(string $id)
     {
         $cliente = Cliente::findOrFail($id);
@@ -86,25 +74,18 @@ class ClienteController extends Controller
         return view('content.clientes.edit', compact('cliente'));
     }
 
-    /**
-     * Actualiza la información del cliente.
-     * Al igual que en el guardado, se restringe la entrada de datos mediante 'only'
-     * para evitar la modificación de campos no autorizados.
-     */
     public function update(Request $request, string $id)
     {
         $cliente = Cliente::findOrFail($id);
         $this->authorize('update', $cliente);
 
-        $cliente->update($request->only(['nombre', 'apellido', 'telefono', 'correo']));
+        $datos = $this->validarCliente($request);
+        $cliente->update($datos);
 
-        return redirect()->route('clientes.index')
+        return redirect()->route('clientes.show', $cliente->id)
             ->with('success', 'Datos del cliente actualizados.');
     }
 
-    /**
-     * Elimina el registro del cliente de forma permanente.
-     */
     public function destroy(string $id)
     {
         $cliente = Cliente::findOrFail($id);
@@ -114,5 +95,23 @@ class ClienteController extends Controller
 
         return redirect()->route('clientes.index')
             ->with('success', 'Cliente eliminado del sistema.');
+    }
+
+    private function validarCliente(Request $request): array
+    {
+        return $request->validate([
+            'tipo_cliente' => 'nullable|in:particular,concesionario,flota',
+            'nombre' => 'required|string|max:120',
+            'apellido' => 'nullable|string|max:120',
+            'razon_social' => 'nullable|string|max:255',
+            'nif_cif' => 'nullable|string|max:30',
+            'telefono' => 'required|string|max:30',
+            'correo' => 'nullable|email|max:255',
+            'direccion_fiscal' => 'nullable|string|max:255',
+            'ciudad' => 'nullable|string|max:100',
+            'codigo_postal' => 'nullable|string|max:20',
+            'origen' => 'nullable|string|max:40',
+            'notas_crm' => 'nullable|string|max:2000',
+        ]);
     }
 }

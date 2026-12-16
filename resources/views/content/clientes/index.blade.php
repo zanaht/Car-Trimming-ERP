@@ -9,11 +9,24 @@
 
 <div class="card">
   <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
-    <h5 class="mb-0">Gestión de Clientes</h5>
+    <h5 class="mb-0">Gestión de Clientes (CRM)</h5>
     <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+      <div class="btn-group" role="group" aria-label="Filtrar por tipo">
+        <a href="{{ route('clientes.index', ['search' => request('search')]) }}"
+          class="btn btn-sm {{ !request('tipo') ? 'btn-primary' : 'btn-outline-primary' }}">Todos</a>
+        <a href="{{ route('clientes.index', ['tipo' => 'particular', 'search' => request('search')]) }}"
+          class="btn btn-sm {{ request('tipo') === 'particular' ? 'btn-primary' : 'btn-outline-primary' }}">Particulares</a>
+        <a href="{{ route('clientes.index', ['tipo' => 'concesionario', 'search' => request('search')]) }}"
+          class="btn btn-sm {{ request('tipo') === 'concesionario' ? 'btn-primary' : 'btn-outline-primary' }}">Concesionarios</a>
+        <a href="{{ route('clientes.index', ['tipo' => 'flota', 'search' => request('search')]) }}"
+          class="btn btn-sm {{ request('tipo') === 'flota' ? 'btn-primary' : 'btn-outline-primary' }}">Flotas</a>
+      </div>
       <!-- Buscador -->
       <form method="GET" action="{{ route('clientes.index') }}" class="d-flex position-relative me-2 search-container">
-        <input type="text" name="search" class="form-control ps-5 pe-4 w-100" placeholder="Buscar cliente..." value="{{ request('search') }}">
+        @if(request('tipo'))
+          <input type="hidden" name="tipo" value="{{ request('tipo') }}">
+        @endif
+        <input type="text" name="search" class="form-control ps-5 pe-4 w-100" placeholder="Buscar por nombre, NIF o telf..." value="{{ request('search') }}">
         <i class="ri-search-line position-absolute search-icon"></i>
         @if(request('search'))
         <a href="{{ route('clientes.index') }}" class="position-absolute clear-search" title="Limpiar búsqueda">
@@ -34,7 +47,8 @@
       <thead>
         <tr>
           <th>Código</th>
-          <th>Cliente</th>
+          <th>Cliente / Empresa</th>
+          <th>Tipo</th>
           <th>Teléfono</th>
           <th>Correo</th>
           <th class="text-center">Trabajos</th>
@@ -52,8 +66,21 @@
           <td><strong class="text-primary">#{{ $c->id }}</strong></td>
           <td>
             <a href="{{ route('clientes.show', $c->id) }}" class="fw-bold text-heading text-decoration-none">
-              {{ $c->nombre }} {{ $c->apellido }}
+              {{ $c->nombre_mostrado }}
             </a>
+            @if($c->nif_cif)
+              <br><small class="text-muted">NIF/CIF: {{ $c->nif_cif }}</small>
+            @endif
+          </td>
+          <td>
+            @php
+              $tipoBadge = match($c->tipo_cliente) {
+                'concesionario' => 'warning',
+                'flota' => 'info',
+                default => 'secondary',
+              };
+            @endphp
+            <span class="badge bg-label-{{ $tipoBadge }}">{{ \App\Models\Cliente::TIPOS[$c->tipo_cliente] ?? 'Particular' }}</span>
           </td>
           <td>{{ $c->telefono }}</td>
           <td>{{ $c->correo ?? '—' }}</td>
@@ -87,7 +114,7 @@
   </div>
   @if($clientes->hasPages())
   <div class="card-footer d-flex justify-content-center">
-    {{ $clientes->appends(['search' => request('search')])->links() }}
+    {{ $clientes->appends(['search' => request('search'), 'tipo' => request('tipo')])->links() }}
   </div>
   @endif
 </div>
